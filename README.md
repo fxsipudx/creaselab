@@ -66,3 +66,16 @@ The evidence includes derived results based on [Cricsheet](https://cricsheet.org
 data. Raw archives, third-party snapshots and market quotes are not
 distributed here. Historical starting lineups are reconstructed from
 scorecards, not independently timestamped announcements.
+
+## License
+
+Copyright (c) 2026 Shubham Jena. CreaseLab's original source code is
+licensed under the [GNU Affero General Public License, version 3 only](LICENSE)
+(`AGPL-3.0-only`).
+
+Commercial use is allowed. If you modify CreaseLab and let users interact
+with your modified version over a network, you must prominently offer those
+users access to its corresponding source code at no charge (section 13).
+
+Third-party data remains subject to its [own terms and attribution
+requirements](REPRODUCE.md).
