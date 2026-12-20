@@ -32,6 +32,8 @@ fresh test. These experiments do not establish a betting advantage.
 The [in-play protocol and ledger guide](INPLAY.md) covers the seven
 scoreboard checkpoints, annual replay and manual forecast publication.
 These are development forecasts, not prospective evidence yet.
+The [continuous research curve](SCOREBOARD_V2.md) is separate from the
+v1 ledger. Its remaining-run ranges undercovered; v2 was not adopted.
 
 ## Verify the results offline
 
