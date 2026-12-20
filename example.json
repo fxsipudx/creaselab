@@ -1,0 +1,11 @@
+{
+  "date": "2025-04-16",
+  "teams": ["Delhi Capitals", "Rajasthan Royals"],
+  "venue": "Arun Jaitley Stadium",
+  "toss": "Rajasthan Royals",
+  "decision": "field",
+  "xi": {
+    "Delhi Capitals": ["2e171977", "3fb19989", "5ffc0565", "759ac88f", "84d9c311", "85b3fab2", "8d2c70ad", "944533a5", "9b6e1b3f", "ad3b6e95", "b17e2f24"],
+    "Rajasthan Royals": ["04a418e8", "46a9bea1", "48a1d7b7", "5574750c", "6c19c6e5", "a4cc73aa", "a97c8ec2", "bcf325d2", "ce820073", "f24c6701", "fb2d1dda"]
+  }
+}
