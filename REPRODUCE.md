@@ -62,6 +62,148 @@ coverage, attribution and data licensing.
 
 ## Optional studies
 
+### Local shot-label audit (no training)
+
+Use the [2018-24 workbook](https://github.com/mansari40/DataScienceLab-T20Cricket-Project/blob/0f5d3f7e919e6bb992432e008b3c1a1410ea1f29/IPL_2018_2024.xlsx)
+from Sai Arun, Mustafa and Mitali. Keep the workbook outside the repository.
+With `ipl_json.zip`, `player_meta.csv` and the optional `openpyxl` package:
+
+```sh
+python shot_audit.py /path/to/IPL_2018_2024.xlsx
+```
+
+This creates a local, ignored `.local_verified_shots.csv` without overwriting.
+The key is Cricsheet match ID, one-based innings, over and delivery ordinal
+including illegal deliveries. Reject nonunique keys, require matching
+player IDs and total, wide and no-ball runs. Among 110,380 regulation
+deliveries, 110,348 matched and 107,281 had all four fields. These are
+retrospective labels, not data available before the ball. Do not use the
+workbook's win probabilities or predicted scores as predictors.
+
+An independent alignment check used [Himanish Ganjoo's public Mixed Format
+Ball-By-Ball Data](https://himanishganjoo.com/cricket-data/), competitions
+`IPL 2019` through `IPL 2024`. Resolve each fixture ID using its nonmissing
+dates and unordered team pair, requiring exactly one Cricsheet match.
+Reject duplicate delivery keys and check batting team, total runs, extras
+and batter runs. Among 92,668 paired nonmissing binary control labels,
+9,507 differed. Do not treat either source as ground truth. Public access
+does not establish commercial or redistribution rights for upstream data.
+
+### Historical control study
+
+In addition to `.local_verified_shots.csv`, keep the mixed-format subset
+in `.local_ipl_labels.csv` (ignored). From the author's mixed-format CSV,
+filter `competition` to exactly `IPL 2019` through `IPL 2024`. Preserve
+blank dates and original order. Keep the columns `fixtureId`, `team1`,
+`team2`, `matchDate`, `inns`, `battingTeam`, `over`, `ball`, `runs`,
+`runs_scored`, `extras`, `variation`, `foot`, `control` and `ctrl`.
+Use integer strings for identifiers, indices and binary flags. The local
+snapshot has 95,872 rows, of which 94,573 align; 92,668 have both binary
+labels before the legal-ball and complete-feature filters. These alignment
+checks do not independently verify player IDs in the mixed file.
+
+```sh
+python -m unittest test_shots
+python shot_study.py --out shot-results
+python control_repeat.py
+python control_recovery.py
+```
+
+The study writes match-level summed losses, metrics and SHA-256 input
+hashes into a new directory. The two diagnostics print JSON and JSON
+lines respectively; the recovery seed is 42. See [research notes](RESEARCH.md#does-batting-control-predict-later-deliveries).
+
+### Batting depth
+
+Use the five domestic Cricsheet archives. Run from the repository root:
+
+```sh
+python -m unittest test_depth
+for league in ipl bbl cpl psl sma; do
+  python depth_study.py --league "$league"
+done
+python depth_recovery.py
+python waiting_era.py
+python waiting_check.py
+```
+
+Each run creates a fresh `depth-results/<league>` directory (override
+the parent with `--out`). Match records contain sums; `runs` in the
+metrics report is mean squared error, not RMSE. The manifest identifies
+excluded games and hashes inputs. The last three commands print IPL
+synthetic recovery, within-era refits and matched residual rates.
+See [batting depth](RESEARCH.md#does-the-quality-of-waiting-batters-predict-the-next-delivery).
+
+### Batter progression across competitions
+
+Requires only the six Cricsheet archives, no tracking annotations. The
+loader uses match IDs rather than team/date keys because international
+teams can play more than once in a day. See [Cricsheet's format](https://cricsheet.org/format/json/).
+
+```sh
+python -m unittest test_progression
+for league in ipl bbl psl cpl sma t20s_male; do
+  python progression_study.py --league "$league" --out crease-results
+done
+python crease_pairs.py
+python crease_compare.py
+python progression_recovery.py
+```
+
+Each league gets a fresh subdirectory containing match sums, metrics and
+input hashes. The last three commands print the cross-match pair check,
+overlap-weighted sensitivity analysis and IPL signal recovery (seed 42).
+`watched` means legal attempts at the non-striker's end, not tracked
+attention or elapsed time. `other` adds runs and watched; `full` also
+adds faced. `curve` replaces log faced and its zero indicator with a
+shared spline. `player` also fits a batter-specific centered capped
+slope, scaled by 0.25 before the common L2 penalty (C=0.1). The player
+IDs and categorical dictionary are fitted on 2016-22 only. See the
+[research notes](RESEARCH.md#does-a-set-batter-score-faster-or-become-safer).
+
+### In-play scoring study
+
+Use the same local CSVs as the control study, `player_meta.csv` and
+`ipl_json.zip`. The context follow-up needs only the latter two files.
+
+```sh
+python -m unittest test_live
+python live_study.py
+python live_context_check.py
+python live_recovery.py
+```
+
+The first study writes match-level loss sums, metrics and SHA-256 hashes
+to a fresh `live-results/` or `--out` directory. The `complete_legal`
+diagnostic explicitly uses current tags and is not deployable. The final
+two commands print annual JSON lines; pool with delivery counts `n`.
+The negative control permutes category names within matches (seed 42),
+not time. Synthetic labels use seed 77. Rows with no prior training season
+are excluded from outcome model fitting. See [research notes](RESEARCH.md#can-we-predict-what-a-bowler-will-deliver-next)
+for the earlier next-delivery experiment.
+
+### In-play sequence study
+
+Use the same two local CSVs as the control study and the IPL archive.
+No current-ball label, outcome or future delivery is a feature.
+
+```sh
+python sequence_study.py
+python order_check.py
+python same_bowler_check.py
+```
+
+The first command creates `sequence-results/` (or specify a fresh `--out`)
+with match-level loss sums, metrics and input hashes. It fits the vocabulary
+and models on earlier seasons only. Label history spans over changes.
+All variants use L2 multinomial regression with C=0.1 except the pooled
+add-one baseline. The two diagnostic commands print JSON: shuffled lag
+order and synthetic length recovery (seeds 42 and 43), then a same-bowler
+test restriction with training unchanged. Weight yearly means by target
+counts, not by match count. Neither check requires external services.
+
+### Model studies
+
 Run only the sections needed. Each study writes its own local results.
 
 **First-innings wicket values.** Run after the core backtest and holdout.

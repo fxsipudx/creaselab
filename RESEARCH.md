@@ -20,6 +20,303 @@ stopping rule fixed before collecting timestamped predictions.
 Research question: do phase-specific, opponent-adjusted player ratings beat
 team-level forecasts before the first ball? **Not reliably in this sample.**
 
+## Does the quality of waiting batters predict the next delivery?
+
+**Do not promote.** Fit on 2016-22 and score 2023-26 separately in each
+competition (211,458 attempts, 917 games). The full interaction model E
+needed to beat both role-only depth and shuffled player histories on
+five-class log loss. It lost to role-only depth in all five competitions.
+
+| Dataset | Attempts | Progression B | Role | Depth D | Depth + interactions E | Shuffled |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| IPL | 67,871 | 1.292367 | 1.293986 | 1.294910 | 1.295261 | 1.293996 |
+| BBL | 38,189 | 1.239728 | 1.241130 | 1.241072 | 1.241526 | 1.241299 |
+| CPL | 30,929 | 1.285726 | 1.286427 | 1.286704 | 1.287713 | 1.286824 |
+| PSL | 33,446 | 1.284470 | 1.285891 | 1.285892 | 1.286387 | 1.286117 |
+| SMAT | 41,023 | 1.278119 | 1.276854 | 1.276373 | 1.277372 | 1.278100 |
+
+IPL E minus role: +0.001275, paired calendar-year bootstrap interval
+[+0.000589,+0.001979], worse in each year. E minus shuffled: +0.001265
+[+0.000419,+0.002130]. E also worsened boundary loss (.496022 to
+.497017), striker dismissal loss (.192516 to .193121) and team runs
+per attempt RMSE (1.761079 to 1.761916; separate ridge regression).
+Intervals are descriptive over four reused years. In a synthetic check
+with outcomes strongly dependent on depth, E recovered signal (1.314598
+vs role 1.344598 and shuffled 1.344066). Not a realistic simulation.
+
+Use the progression study's classes, sample rules and context. B adds
+striker progression. Add pregame striker ratings, then partner ratings
+and live partner runs and balls (C). Role adds count and summed top-seven
+propensity of active players not yet seen at either end. Reconstruct XIs
+from unordered player sets minus incoming replacements. Apply changes at
+the recorded delivery, not earlier. No future batting order or unused
+substitute list. Exclude five IPL games and one SMAT game where a batter
+appeared before their substitution, plus 14 SMAT games with ambiguous or
+overlapping XIs. This is retrospective quality filtering; lineup timing
+is not independently timestamped. Previously seen retirees are not waiting.
+
+Update ratings only from games completed before the start date, including
+pre-2016 history. Role = (top-seven appearances + 3.5)/(appearances + 6).
+For n non-wide balls use (bat runs - 1.25n)/(n+100) and
+(.05n - striker dismissals)/(n+100). D adds role-weighted sums of both
+and maximum weighted scoring rate; E interacts these with over, required
+rate and waiting count. Shuffle rate pairs within five role bands among
+historical IDs per date, leaving roles and current batters unchanged.
+This is a proxy, not an estimate of actual future batting opportunities.
+
+**Exploratory IPL checks.** E also failed to beat role when refitting
+within eras: 1.247112 vs 1.247106 in 2020-22 and 1.302439 vs 1.301080
+in 2025-26. For a separate descriptive check, compare above vs at/below
+the 2016-22 median weighted waiting scoring rate in each innings/over/
+wicket cell (at least 30 training attempts, someone waiting). Weight
+overlapping groups by n0*n1/(n0+n1). The gap in observed minus role-model
+boundary rates was +1.28 percentage points pooled (66,577 attempts),
+but +0.34 matching within year (55,990 attempts); annual gaps +0.29,
++1.75, -0.53, -0.81 points. The share above threshold varied from 63%
+to 88%. Overlap and weights also change. Neither intent nor causality
+is identified. No innings or winner test was triggered.
+
+## Does a set batter score faster or become safer?
+
+**A higher boundary rate and higher striker dismissal rate can coexist.**
+Do not assume that surviving more deliveries makes the next ball safer.
+The two questions also use different clocks. [Stevenson and Brewer](https://arxiv.org/abs/1609.04078)
+model survival by runs in Tests. [ESPNcricinfo's T20 analysis](https://www.espncricinfo.com/story/do-teams-benefit-when-their-batters-play-long-innings-in-t20s-1324594)
+compares risk by score and phase of entry. [Misra's IPL analysis](https://www.cs.columbia.edu/~misra/set-batter-2026.pdf)
+uses balls faced and batter-season and over controls. [Ganjoo's primer](https://hganjoo.github.io/t20basics/)
+discusses the risk/reward trade-off as resources change. The following
+is a separate Cricsheet comparison, not a reproduction of those estimates.
+
+Pair attempts from **different matches** involving the same striker in
+the same innings number and over, comparing 0-4 prior non-wide attempts
+with 15-29. Equal weight per eligible pair, not per player. Percent of
+attempts with a legal bat boundary or striker dismissal respectively:
+
+| 2023-26 | Batters in overlap | Boundary early / later | Out early / later |
+| --- | ---: | ---: | ---: |
+| IPL | 126 | 14.56 / 21.18 | 3.79 / 4.91 |
+| BBL | 111 | 10.78 / 18.17 | 3.75 / 5.16 |
+| CPL | 91 | 13.02 / 19.92 | 5.20 / 5.39 |
+| PSL | 93 | 13.68 / 20.95 | 3.90 / 4.68 |
+| Syed Mushtaq Ali | 160 | 14.97 / 20.29 | 3.71 / 5.32 |
+| Men's T20Is | 1,342 | 9.21 / 15.12 | 4.35 / 5.36 |
+
+The 48,802 IPL pairs reuse deliveries and are not independent. The result
+also holds directionally weighting overlapping strata by n0*n1/(n0+n1)
+and allowing the same match. This controls neither individual innings
+form nor changing bowling quality, targets and tactics. Survival and
+selection remain; the comparison does not identify intent or causality.
+
+### Future delivery prediction
+
+Fit separately by competition on calendar 2016-22, no refit for 2023-26.
+These are retrospective tests, not untouched prospective data. Among
+2,985 games the same contextual baseline gained from prior balls faced
+in 22/23 available competition-years on five-class log loss, 21/23 on
+boundary loss but only 14/23 on dismissal loss. There were no 2025 SMA
+games in this snapshot. Calendar years can split a BBL season.
+
+| Dataset | Attempts | Base | + faced | + personal runs | + non-striker balls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| IPL | 69,077 | 1.295854 | 1.293082 | 1.293038 | 1.294524 |
+| BBL | 38,189 | 1.241987 | 1.239801 | 1.240236 | 1.241249 |
+| CPL | 30,929 | 1.287868 | 1.285848 | 1.285742 | 1.287371 |
+| PSL | 33,446 | 1.286898 | 1.284574 | 1.284855 | 1.285773 |
+| Syed Mushtaq Ali | 41,270 | 1.277509 | 1.276515 | 1.275159 | 1.277386 |
+| Men's T20Is | 449,969 | 1.274783 | 1.273022 | 1.272051 | 1.273913 |
+
+The three additions are separate, each a zero indicator and log(1+x).
+Personal runs and legal balls spent as non-striker together scored
+1.292713 in IPL. Adding faced on top scored 1.292849 (delta +0.000136,
+paired year interval -0.000242 to +0.000766). These signals overlap.
+Replacing log faced with a shared linear spline (knots 0,1,5,15,30,60)
+scored 1.292788. Adding a ridge-shrunk batter-specific slope over the
+first 15 balls scored 1.292773, delta -0.000015 [-0.000072,+0.000035].
+The slope improved point estimates in all six datasets, but by at most
+0.000057 and only the men's international interval excluded zero. These
+are descriptive calendar-year bootstrap percentiles, not adjusted for
+multiple comparisons, repeated players or overlapping cricket calendars.
+
+Permuting slope identities by year while keeping baseline IDs fixed
+scored 1.292822 on IPL. On a synthetic strong player-slope signal the
+shared, individual and shuffled losses were 1.314799, 1.309431 and
+1.314714. This checks classifier sensitivity, not recovery of latent
+skill under realistic survival. Keep a simple progression baseline;
+no promotion of individual curves or changes to winner forecasts.
+
+### Definitions and cutoffs
+
+Use the recorded striker, non-striker, bowler, venue, innings and over,
+legal ball position, team score, wickets now and on entry, entry phase,
+recent scoring, previous wicket, free-hit status, current field restriction
+and chase runs per remaining ball capped at four. No future appearance
+or actual end-of-innings total is a feature. Recorded powerplays matter:
+[the BBL introduced a movable surge](https://www.cricket.com.au/news/3305336).
+Only the active interval is used, not a future surge time. Missing intervals
+are treated as inactive. The first-innings sample includes shortened
+games scheduled for 20 overs; chases require no adjusted method and a
+20-over target equal to first-innings delivery runs plus one. This is
+retrospective sample selection, not support for live rain revisions.
+
+Outcomes in priority order: striker dismissed (excluding retirements),
+wide/no-ball, legal four/six off the bat excluding non-boundaries, other
+positive bat runs, zero bat runs. A non-striker run-out changes team
+wickets but is not a striker dismissal. No fictitious dismissal is added
+for not-outs. The dismissal probability is a discrete per-attempt hazard
+while on strike, not survival off strike. The five-class model differs
+from earlier six-class studies: their absolute losses are not comparable.
+
+## Do predicted delivery characteristics help forecast scoring?
+
+**No improvement from the live bowler update.** We tested six-category
+delivery log loss on 67,291 attempts in 279 IPL matches, 2021-24. The
+screen required E to beat B and D overall and when excluding each season's
+scores in turn. Lower is better. Wicket and 4/6 columns are binary log
+losses derived from the same probabilities. The latter tracks the existing
+four or six-plus total-run classes, not necessarily a bat boundary;
+wickets take priority over illegal deliveries and run classes.
+
+| In-play model | Six categories | Wicket | 4/6 |
+| --- | ---: | ---: | ---: |
+| A: player and matchup histories, score and state | 1.381340 | .198168 | .462674 |
+| B: A + last three outcomes and last-bowler flag | 1.377632 | .198394 | .460623 |
+| C: B + unordered recent delivery tags | 1.378400 | .198872 | .460760 |
+| D: B + predicted length, line and variation probabilities | 1.378587 | .198882 | .460576 |
+| E: D + bowler-specific in-innings update | 1.379448 | .199056 | .460661 |
+| E with update category names permuted per match | 1.380818 | .199082 | .461249 |
+
+Type models fit earlier seasons starting in 2019, including for the
+second-stage training rows. Their predictions use context and the last
+three tags and outcomes, unordered. For each field, E adds
+`(12 * predicted probability + prior category count) / (12 + prior tagged attempts)`
+for this bowler in this innings. This is a heuristic, not an independent
+Bayesian prior: some recent balls contribute to both terms. The outcome
+model fits earlier seasons starting in 2020, using the delivery study's
+regularization. All forecasts precede the current delivery. Availability
+of prior tags in real time is not established.
+
+E minus B was +0.001816 (paired season interval +0.000593 to +0.002871).
+E minus D was +0.000860 (+0.000393 to +0.001272), worse every season.
+These are descriptive percentiles over 256 ordered season resamples.
+E beat the shuffled update, but not omitting the update. A synthetic
+check imposed a strong relationship between the full-length probability
+update and outcomes. E recovered it (1.384131 vs D 1.429071 and shuffled
+1.432493). This is conditional classifier sensitivity, not a simulated match.
+
+**Retrospective diagnostic only.** Both models were separately trained
+and scored on legal, fully tagged attempts (63,944 evaluation balls).
+Adding the actual current tags to B reduced loss from 1.258965 to 1.233063,
+4/6 loss from .470851 to .456745 and wicket loss from .202991 to .201886.
+Tags may reflect how outcomes were described. The diagnostic is neither
+a forecast nor a causal effect. Do not compare its scores to the full sample.
+
+**Exploratory follow-up.** With no tracking labels, adding first-ball
+status and log prior non-wide attempts faced by the striker to A improved
+each season (pooled 1.375773). Adding inferred free-hit status as well
+gave 1.375266. Adding B's recent outcomes and bowler flag on top gave
+1.374996, improving only 2023 and 2024. The incremental gain fell from
+.003708 to .000270. This is not proof of a causal settling-in effect:
+survival, role and game state can all influence balls faced. No change
+to the simulator or match-winner model.
+
+## Can we predict what a bowler will deliver next?
+
+**Recent mix helped; exact order did not pass the primary test.** These
+are retrospective in-play label forecasts, not predictions of intent,
+scoring outcomes or winners. Fit separate multinomial regressions on 2019
+through the prior season, scoring each available target in 279 matches
+in 2021-24. All variants use the same deliveries within a target. Lower
+mean natural log loss is better; different targets have different classes.
+
+| Inputs | Length (67,134) | Line (67,118) | Variation (66,869) |
+| --- | ---: | ---: | ---: |
+| Pooled training frequencies | 1.49413 | 1.08174 | 1.68609 |
+| A: bowler ID | 1.43561 | 1.06911 | 1.08043 |
+| B: A + batter, bowler-phase and match state | 1.40079 | 1.05687 | 0.99435 |
+| B + previous three outcomes only | 1.40029 | 1.05571 | 0.99331 |
+| C: B + last ball | 1.38889 | 1.04279 | 0.90836 |
+| D: B + ordered last three | 1.37977 | 1.03601 | 0.88916 |
+| B + unordered last three | 1.37948 | 1.03631 | 0.89586 |
+| E: D + previous completed over counts | 1.38062 | 1.03551 | 0.88295 |
+
+The primary screen required D to beat B and the unordered model on
+length, including after excluding each season's scores in turn. D minus
+B was -0.02102; D minus unordered was +0.00029 (descriptive paired
+season resampling interval -0.00006 to +0.00091; all 256 ordered draws).
+Shuffling the lags within each window gave 1.38171. In a synthetic check
+that copied the last known length with probability .75 when available,
+ordered loss was 0.86876 vs 1.27466 unordered and 1.27740 shuffled.
+This establishes sensitivity to a strong recency effect only.
+
+Variation was a secondary result. D beat unordered by 0.00670 overall,
+but lost by 0.00668 on the 34,668 balls following three balls from the
+current bowler. In this follow-up subset D lost on all three targets
+in all four seasons. At an over transition, order can help distinguish
+whose deliveries are most relevant. The pooled gain is not evidence of a
+bowler executing a predictable tactical sequence. These linear models
+estimate separate lag effects, not arbitrary combinations of deliveries.
+
+Only earlier deliveries enter lag features, with missing fields marked
+unknown and all attempts counted, including illegal balls. Histories reset
+at innings boundaries. Historical tags may capture annotation conventions;
+their availability before the next ball is unverified. The next useful
+test is whether the unordered history improves actual run/wicket forecasts
+over the same context plus recent outcomes. No winner model was changed.
+
+## Does batting control predict later deliveries?
+
+**Decision: do not add these profiles to the simulator or winner model.**
+The primary test added a batter's historical control by delivery zone
+to a model already containing scoring and shot selection. To advance,
+both label sources had to lower log loss, including after dropping any
+one evaluation season from the score. Both raised it in every main season.
+
+We forecast the existing six event categories (dot, 1-3 or 5 runs, four,
+six or more, wicket, illegal delivery; wickets take precedence). The batter,
+bowler, innings, phase and wickets already lost are known. This is not a
+match forecast. All model variants score the same balls, including those
+without annotations. Player histories use only matches completed before
+the forecast date. Static player metadata is shared by all variants and
+is not independently timestamped. The regressions train on 2019 through
+the previous season, using the existing delivery model settings.
+
+| Inputs (cumulative unless noted) | 2021-24 log loss | 2025-26 stale labels |
+| --- | ---: | ---: |
+| A: context, abilities, style and pair history | 1.386020 | 1.435553 |
+| B: zone exposure, runs, bowler mix and label counts | 1.386706 | 1.435656 |
+| C: batter shot mix | 1.386709 | 1.435884 |
+| D: workbook control by zone | 1.387081 | 1.435745 |
+| Alternate: C plus mixed-source binary control | 1.387244 | 1.435988 |
+| E: D plus footwork and bowler variation | 1.387767 | 1.435660 |
+
+The main evaluation covers 67,291 balls in 279 matches. D minus C was
++0.000373 (season resampling interval +0.000177 to +0.000586); alternate
+minus C was +0.000535 (+0.000187 to +0.000974). These are descriptive
+percentiles over 256 ordered draws from just four seasons. On 58,592
+balls with at least 50 decayed prior paired labels, D minus C was
++0.000393. An exploratory 34,798 further balls in 148 matches tested
+aging histories, not contemporary coverage. Annotations stop in 2024.
+
+Only legal deliveries with line, length and shot recorded enter the new
+profiles (105,275). Both binary rates use the same 90,080 paired records.
+The six zones distinguish leg side, short, and four combinations of
+fuller vs other lengths and on-stumps vs other lines. Profiles halve in
+weight every 540 days and shrink toward prior values with 60 observations.
+No current delivery label enters the forecast. This tests additive profile
+features, not every possible interaction or the value of tracking data.
+
+Two follow-up diagnostics, not selection criteria:
+
+- Conditional on the **observed** zone and phase, prior batter residuals
+  improved binary control loss from 0.569787 to 0.568167 for the workbook
+  but worsened it from 0.620934 to 0.621323 for the mixed source (63,490
+  paired deliveries). This checks repeatability, not a deployable forecast.
+- Shuffling the control vectors within each match gave 1.387355 on real
+  events. In one synthetic positive control with a strong dependence on
+  those vectors, C scored 1.390222, D 1.381429 and shuffled 1.390572.
+  This checks the classifier given a signal, not power for subtle effects,
+  latent skill recovery or the accuracy of either annotation source.
+
 ## Results
 
 Natural log loss, lower is better. The primary comparison is adjusted vs team

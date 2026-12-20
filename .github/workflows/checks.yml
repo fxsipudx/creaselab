@@ -25,4 +25,5 @@ jobs:
           python -m unittest -v test_chase test_innings.PredictTest test_lineup \
             test_market test_matchup test_profiles.TestProfiles \
             test_resource.ResourceTest test_resource.TransitionsTest \
-            test_scoring test_simulate test_squad test_strength test_venue
+            test_scoring test_simulate test_squad test_strength test_venue \
+            test_depth test_live test_progression test_sequence test_shots
