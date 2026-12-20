@@ -27,6 +27,12 @@ or revised targets. The 2018-2025 seasons have been reused for model
 development, and 2026 has already been examined. Neither period is a
 fresh test. These experiments do not establish a betting advantage.
 
+## Manual live forecasts
+
+The [in-play protocol and ledger guide](INPLAY.md) covers the seven
+scoreboard checkpoints, annual replay and manual forecast publication.
+These are development forecasts, not prospective evidence yet.
+
 ## Verify the results offline
 
 Run `python verify_evidence.py` with Python 3.11. No downloads, third-party

@@ -26,4 +26,4 @@ jobs:
             test_market test_matchup test_profiles.TestProfiles \
             test_resource.ResourceTest test_resource.TransitionsTest \
             test_scoring test_simulate test_squad test_strength test_venue \
-            test_depth test_live test_progression test_sequence test_shots
+            test_depth test_live test_progression test_sequence test_shots test_scoreboard
