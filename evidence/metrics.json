@@ -1,0 +1,144 @@
+{
+  "2018-25": {
+    "remaining": {
+      "10": {
+        "dynamic": 22.12233242,
+        "five": 22.28218893,
+        "pooled": 23.95878521
+      },
+      "15": {
+        "dynamic": 14.28051976,
+        "five": 14.66994627,
+        "pooled": 15.82243575
+      },
+      "6": {
+        "dynamic": 27.04478652,
+        "five": 27.21882305,
+        "pooled": 28.46259892
+      }
+    },
+    "winners": {
+      "break_simple": {
+        "correct": 362.0,
+        "log_loss": 0.57652536,
+        "n": 520
+      },
+      "constant": {
+        "correct": 267.0,
+        "log_loss": 0.69540123,
+        "n": 528
+      },
+      "domestic": {
+        "correct": 276.0,
+        "log_loss": 0.69557187,
+        "n": 528
+      },
+      "dynamic": {
+        "correct": 277.0,
+        "log_loss": 0.69452039,
+        "n": 528
+      },
+      "franchise": {
+        "correct": 274.0,
+        "log_loss": 0.69399714,
+        "n": 528
+      },
+      "linked": {
+        "correct": 277.0,
+        "log_loss": 0.69534244,
+        "n": 528
+      },
+      "post_fixed": {
+        "correct": 270.0,
+        "log_loss": 0.69525072,
+        "n": 528
+      },
+      "post_trees": {
+        "correct": 271.0,
+        "log_loss": 0.69526821,
+        "n": 528
+      },
+      "pre_trees": {
+        "correct": 279.5,
+        "log_loss": 0.69191792,
+        "n": 528
+      },
+      "shuffled": {
+        "correct": 275.0,
+        "log_loss": 0.69588628,
+        "n": 528
+      }
+    }
+  },
+  "2026": {
+    "remaining": {
+      "10": {
+        "dynamic": 24.91364778,
+        "five": 25.14853285,
+        "pooled": 26.92203844
+      },
+      "15": {
+        "dynamic": 14.64398179,
+        "five": 14.9146596,
+        "pooled": 16.07146863
+      },
+      "6": {
+        "dynamic": 30.93261706,
+        "five": 31.07955484,
+        "pooled": 32.32981451
+      }
+    },
+    "winners": {
+      "break_simple": {
+        "correct": 49.0,
+        "log_loss": 0.57452397,
+        "n": 71
+      },
+      "constant": {
+        "correct": 39.0,
+        "log_loss": 0.68055367,
+        "n": 73
+      },
+      "domestic": {
+        "correct": 42.0,
+        "log_loss": 0.68777456,
+        "n": 73
+      },
+      "dynamic": {
+        "correct": 40.0,
+        "log_loss": 0.68122858,
+        "n": 73
+      },
+      "franchise": {
+        "correct": 45.0,
+        "log_loss": 0.68837332,
+        "n": 73
+      },
+      "linked": {
+        "correct": 41.0,
+        "log_loss": 0.69110328,
+        "n": 73
+      },
+      "post_fixed": {
+        "correct": 42.0,
+        "log_loss": 0.68067511,
+        "n": 73
+      },
+      "post_trees": {
+        "correct": 37.0,
+        "log_loss": 0.68715143,
+        "n": 73
+      },
+      "pre_trees": {
+        "correct": 36.0,
+        "log_loss": 0.68402402,
+        "n": 73
+      },
+      "shuffled": {
+        "correct": 42.0,
+        "log_loss": 0.68777835,
+        "n": 73
+      }
+    }
+  }
+}

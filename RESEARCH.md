@@ -7,6 +7,16 @@ paths below refer to local runs. Earlier experiments predate version
 control; their manifests identify snapshots, not a complete code history.
 The initial Git revision preserves the current implementation only.
 
+**Interpretation after repeated evaluation.** The 2018-25 results are
+development evidence across many correlated comparisons. Reported
+intervals describe one comparison at a time; they do not adjust for
+searching across models or reusing seasons. The scored 2026 season is
+exploratory too. Neither period can independently confirm a new claim.
+Synthetic recovery checks are not prospective power analyses. Further
+winner-model selection on this archive is paused. A confirmatory study
+needs a named primary model, comparator, forecast cutoff, metric and
+stopping rule fixed before collecting timestamped predictions.
+
 Research question: do phase-specific, opponent-adjusted player ratings beat
 team-level forecasts before the first ball? **Not reliably in this sample.**
 

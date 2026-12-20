@@ -23,8 +23,18 @@ That is an innings-break result, not pre-match accuracy.
 
 Lower log loss is better. The small pre-toss improvement was within
 sampling uncertainty. The innings-break comparison excludes shortened
-or revised targets. Results from 2026 are exploratory, not an untouched
-test set. These experiments do not establish a betting advantage.
+or revised targets. The 2018-2025 seasons have been reused for model
+development, and 2026 has already been examined. Neither period is a
+fresh test. These experiments do not establish a betting advantage.
+
+## Verify the results offline
+
+Run `python verify_evidence.py` with Python 3.11. No downloads, third-party
+packages or model training are needed. The checker validates file hashes
+and recomputes [the headline scores](evidence/metrics.json) from
+[match predictions](evidence/winners.csv) and
+[remaining-run forecasts](evidence/remaining.csv). This checks arithmetic,
+not historical lineup availability or prospective performance.
 
 ## Try a forecast
 
@@ -52,6 +62,7 @@ ratings, and any players with no prior rating. Omit `xi`, `toss` and
 - [Core ratings](cricket.py), [forecasting](forecast.py) and
   [scoring](metrics.py) are the starting points for reading the code.
 
-Data archives, third-party snapshots and generated results are not
+The evidence includes derived results based on [Cricsheet](https://cricsheet.org/)
+data. Raw archives, third-party snapshots and market quotes are not
 distributed here. Historical starting lineups are reconstructed from
 scorecards, not independently timestamped announcements.

@@ -12,6 +12,10 @@ quotes/
 *.csv
 *.json
 !example.json
+!evidence/winners.csv
+!evidence/remaining.csv
+!evidence/manifest.json
+!evidence/metrics.json
 *-results/
 backtest/
 holdout/

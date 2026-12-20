@@ -1,5 +1,34 @@
 # Reproducing CreaseLab
 
+## Audit without training
+
+`python verify_evidence.py` checks the three output file hashes in
+`evidence/manifest.json` and recomputes the metrics with Python's standard
+library. `evidence/winners.csv` has one row per decided match. `y=1` means
+`team_a` won. All probabilities refer to `team_a`. `pre_trees` is pre-toss;
+`break_simple` uses the actual first score and is blank for ineligible
+matches. Other probabilities are post-toss. `post_fixed`, `constant` and
+`dynamic` compare wicket penalties. `linked`, `domestic`, `shuffled` and
+`franchise` are the lineup variants. Tied predictions count as half correct.
+
+`evidence/remaining.csv` reports actual runs still to score and three
+estimates at 6, 10 and 15 completed overs. An innings must reach the
+checkpoint; a complete first innings can qualify even without a winner.
+The match IDs and results derive from [Cricsheet](https://cricsheet.org/)
+under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/).
+Forecasts and summaries are CreaseLab calculations, not Cricsheet endorsements.
+
+The package covers selected results, not every study or interval. Input
+hashes record the replay; the offline checker does not require the inputs
+or certify that the forecasts were recorded before play. For a new export,
+use a clean working copy without the existing `evidence/` directory, run
+the core, resource and lineup backtests below with their default output
+paths, then `python export_evidence.py`. The export also refits the
+innings-break control. It expects the reference match counts and refuses
+to overwrite a previous export. A live download may not match this snapshot.
+
+## Full setup
+
 Run scripts from the repository root in the Python 3.11 environment
 described in the [README](README.md). Start with a clean checkout.
 Commands below assume that `ipl_json.zip` has already been downloaded.
