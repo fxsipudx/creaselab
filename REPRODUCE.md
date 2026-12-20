@@ -113,6 +113,72 @@ The study writes match-level summed losses, metrics and SHA-256 input
 hashes into a new directory. The two diagnostics print JSON and JSON
 lines respectively; the recovery seed is 42. See [research notes](RESEARCH.md#does-batting-control-predict-later-deliveries).
 
+### Airport weather and probability blend
+
+Use `ipl_json.zip`, `player_meta.csv`, the pinned requirements, `requests`
+and `catboost==1.2.8`. Run from the repository root:
+
+```sh
+python weather_fetch.py
+python weather_data.py
+python -m unittest test_weather
+python weather_study.py
+python blend_check.py
+```
+
+The fetcher caches ESPN schedules and IEM observations under ignored
+`weather-results/`. Respect service limits; after incomplete transfers
+rerun later to fill missing files. Inspect coverage before fitting:
+the snapshot used 609 matched games. Remote archives may change.
+The corrected run uses a fresh `weather-results/benchmark` directory
+(`--out` to change), with hashes, joined observations, exclusions,
+annual probabilities, match sums and metrics. Do not use the discarded
+local `study` run: an early thermal prefix collided with watched balls.
+`blend_check.py` requires only the IPL archive and model dependencies
+and prints the unrestricted comparison. See [research notes](RESEARCH.md#do-pre-start-airport-observations-improve-chase-predictions).
+
+### Matched architecture benchmark
+
+Install the optional tree dependency alongside the pinned requirements.
+Use the same domestic archives as the progression study.
+
+```sh
+python -m pip install catboost==1.2.8
+python -m unittest test_architecture
+for league in ipl bbl cpl psl sma; do
+  python architecture_study.py --league "$league"
+done
+python architecture_study.py --league ipl --synthetic
+python architecture_sensitivity.py
+python architecture_remaining.py
+```
+
+Fresh `architecture-results/<league>` directories contain match sums,
+probabilities, calibration in 5-point bins, metrics and manifests.
+Sensitivity consumes the real runs (same source archives required).
+It expands the primary grid of C=.01/.1/1 and 60/150/300 trees and
+checks annual IPL refits using the original settings. The last command
+fits separate remaining-run regressions. [Research notes](RESEARCH.md#does-nonlinear-prediction-beat-a-refreshed-baseline).
+
+### Shared match conditions
+
+```sh
+python -m unittest test_environment
+for league in ipl bbl cpl psl sma; do
+  python environment_study.py --league "$league"
+done
+python conditions_check.py
+```
+
+Each competition uses its Cricsheet ZIP and creates a fresh folder under
+`environment-results/` (override with `--out`). `matches.json` records
+actuals and predictions in runs, boundaries, wickets order plus the
+earlier donor ID. Cuts 3/6/10/15 score the remaining first innings;
+20 denotes the innings break even for an all-out side. `metrics.json`
+reports RMSE, paired year resampling and omitted-year differences.
+`conditions_check.py` prints the IPL raw-rate and synthetic checks.
+See [research notes](RESEARCH.md#do-first-innings-surprises-predict-the-chase).
+
 ### Batting depth
 
 Use the five domestic Cricsheet archives. Run from the repository root:
