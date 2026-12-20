@@ -94,7 +94,10 @@ class Ratings:
 
         return np.r_[x, strength(a) - strength(b)]
 
-    def update(self, match, f, winner):
+    def update(self, match, f, winner, prices=None):
+        """Optional wicket prices align to every first-innings delivery, including extras."""
+        sentinel = object()
+        price_iter = iter(prices) if prices is not None else None
         day = date.fromisoformat(match["info"]["dates"][-1]).toordinal()
         ids = match["info"]["registry"]["people"]
         a, b = f["teams"]
@@ -118,7 +121,13 @@ class Ratings:
             outs = [w for w in ball.get("wickets", []) if w["kind"] != "retired hurt"]
             credit = any(w["kind"] not in ("run out", "retired out", "obstructing the field")
                          for w in outs)
-            value = ball["runs"]["total"] - 5 * credit
+            if inn == 0 and price_iter is not None:
+                price = next(price_iter, sentinel)
+                if price is sentinel:
+                    raise ValueError("too few prices")
+            else:
+                price = 5
+            value = ball["runs"]["total"] - price * credit
             base = self.context[phase]
             mean = (base[0] + 100) / (base[1] + 100)
             cells = [self.context[key] for key in (
@@ -131,6 +140,8 @@ class Ratings:
             for cell in [base, *cells]:
                 cell += (value, 1)
             wickets[inn] += len(outs)
+        if price_iter is not None and next(price_iter, sentinel) is not sentinel:
+            raise ValueError("unused prices")
 
     def prob(self, a, b):
         return 1 / (1 + 10 ** ((self.elo[b] - self.elo[a]) / 400))

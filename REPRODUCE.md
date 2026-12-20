@@ -35,6 +35,17 @@ coverage, attribution and data licensing.
 
 Run only the sections needed. Each study writes its own local results.
 
+**First-innings wicket values.** Run after the core backtest and holdout.
+`resource_check.py` reads the annual tables saved in `resource-results/`.
+The final command reports synthetic batter errors only, not IPL results.
+
+```sh
+python resource_study.py --fixture example.json
+python resource_study.py
+python resource_check.py
+python resource_recovery.py
+```
+
 **Franchise strength and market comparison.** Requires the core backtest.
 The last three commands use historical Kalshi data, not live orders.
 
@@ -68,6 +79,16 @@ python simulate.py --out chase-results
 python venue_study.py
 python matchup_study.py
 python delivery_study.py
+```
+
+**Cross-league lineup model.** Requires all six Cricsheet archives and
+the core post-toss backtest and holdout files. The final command uses
+synthetic outcomes only; keep these separate from the historical results.
+
+```sh
+python lineup_study.py --fixture example.json
+python lineup_study.py --out lineup-results
+python lineup_recovery.py
 ```
 
 **Direct innings models.** Requires `backtest/`, `holdout/` and
