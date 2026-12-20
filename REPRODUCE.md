@@ -113,6 +113,26 @@ The study writes match-level summed losses, metrics and SHA-256 input
 hashes into a new directory. The two diagnostics print JSON and JSON
 lines respectively; the recovery seed is 42. See [research notes](RESEARCH.md#does-batting-control-predict-later-deliveries).
 
+### In-play player comparison
+
+With the five domestic archives and pinned requirements:
+
+```sh
+python -m unittest test_scoreboard test_challenger
+for league in ipl bbl psl cpl sma; do
+  python scoreboard.py --league "$league"
+  python challenger.py --league "$league"
+done
+```
+
+Both commands require fresh output directories per league. Skip the
+first command inside the loop if its saved predictions are available.
+The challenger recomputes A, requires exact equality with the saved
+rows, fits B on the same yearly splits and calls the frozen paired
+comparison. Outputs under `challenger-results` include predictions,
+metrics and input hashes. See [protocol](INPLAY.md) and
+[development results](RESEARCH.md#does-player-information-beat-the-in-play-scoreboard).
+
 ### Airport weather and probability blend
 
 Use `ipl_json.zip`, `player_meta.csv`, the pinned requirements, `requests`

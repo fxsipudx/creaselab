@@ -20,6 +20,42 @@ stopping rule fixed before collecting timestamped predictions.
 Research question: do phase-specific, opponent-adjusted player ratings beat
 team-level forecasts before the first ball? **Not reliably in this sample.**
 
+## Does player information beat the in-play scoreboard?
+
+**No IPL improvement.** The [protocol](INPLAY.md) and A were published
+at `3348d73`. This anchors A, not when work on B began. Development only;
+the precise player columns were not independently preregistered.
+2018-26 natural log loss, averaged within match then across matches:
+
+| Competition | Matches | A | B | B minus A, paired 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| IPL | 601 | .543724 | .547831 | +.004107 [-.001760, +.010001] |
+| BBL | 457 | .522132 | .530398 | +.008266 [-.005558, +.022493] |
+| PSL | 308 | .529321 | .592108 | +.062787 [+.023015, +.107746] |
+| CPL | 296 | .547762 | .555742 | +.007980 [-.011855, +.028452] |
+| SMAT | 741 | .464172 | .432906 | -.031267 [-.052796, -.008280] |
+
+IPL: 4,157 scored checkpoints and 14 void. Only chase over 15 had
+a lower B point estimate (-.000542); no checkpoint is a separate test.
+SMAT cleared the numeric margin but is a separate development pilot.
+PSL's large loss was concentrated in 2018 (33 matches, year delta +.418).
+IPL B was worse in five of nine years; this does not establish harm.
+The six rating coefficients are shared across checkpoints, so the test
+does not address fading player effects or isolate which block helped SMAT.
+Keep A. This does not reject every player representation.
+
+B appends six first-batting minus chasing team contrasts (adjusted,
+decayed batting and bowling skill by phase) and four signed batting
+values. Player histories update only from games completed before match
+day. Use the last reconstructed starting XI, not today's final scorecard;
+missing lineups and unknown player skills contribute zero. This proxy
+can be stale. Order the two batters by descending balls faced then runs;
+record those two values for each, negated in the chase. Count no-balls
+but not wides as faced; zero the departing player on the checkpoint
+delivery. Use four zeros at break. No next-delivery lookup. The fitted
+regression and resource table use prior years only. B has no live ledger
+integration and this replay is not a prospective test.
+
 ## Do pre-start airport observations improve chase predictions?
 
 **No reliable incremental gain.** For 2016-26, 609 of 726 IPL games
