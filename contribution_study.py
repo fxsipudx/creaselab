@@ -134,7 +134,19 @@ def plans(eligible, saved):
     return result
 
 
-def forecast(match, f, plan, profile, model, par, table, wicket_table, *, moments=None):
+def forecast(
+    match,
+    f,
+    plan,
+    profile,
+    model,
+    par,
+    table,
+    wicket_table,
+    *,
+    moments=None,
+    by_phase=False,
+):
     first = opportunity.batting_first(f)
     other = next(t for t in f["teams"] if t != first)
     state = State(first, [list(f["xi"][t]) for t in (first, other)])
@@ -144,8 +156,15 @@ def forecast(match, f, plan, profile, model, par, table, wicket_table, *, moment
     def predict():
         left = 120 - state.legal
         base = np.array([table[left, state.wickets], wicket_table[left, state.wickets]])
-        effects = contribution(state, plan, profile, model, par, moments=moments)
         extra = {}
+        options = {}
+        if by_phase:
+            options["phase_effects"] = np.zeros((3, 2))
+        effects = contribution(
+            state, plan, profile, model, par, moments=moments, **options
+        )
+        if by_phase:
+            extra["phase_effects"] = options["phase_effects"].tolist()
         if moments is not None:
             extra["variance_excess"] = effects[:, 2].tolist()
             effects = effects[:, :2]
@@ -171,7 +190,7 @@ def forecast(match, f, plan, profile, model, par, table, wicket_table, *, moment
             break
 
 
-def run(matches, *, dispersion=False):
+def run(matches, *, dispersion=False, by_phase=False):
     tables, totals = resources(matches)
     eligible = {
         mid
@@ -221,6 +240,7 @@ def run(matches, *, dispersion=False):
                 table,
                 wicket_table,
                 moments=moments[year] if dispersion else None,
+                by_phase=by_phase,
             )
             for r in predictions:
                 actual = [

@@ -29,4 +29,4 @@ jobs:
             test_depth test_live test_progression test_sequence test_shots test_scoreboard test_challenger \
             test_score_curve test_over test_pace test_resource_level test_era_ratings \
             test_player_persistence test_opportunity test_bowling_projection test_component_ability \
-            test_ability_ablation test_contribution test_dispersion
+            test_ability_ablation test_contribution test_dispersion test_wicket_feedback

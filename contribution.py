@@ -120,7 +120,7 @@ def legal_variance(probabilities, moments):
     return (squared - 2 * mean * joint + mean**2 * legal) / legal
 
 
-def contribution(state, plan, profile, model, par, *, moments=None):
+def contribution(state, plan, profile, model, par, *, moments=None, phase_effects=None):
     """Change one role at a time relative to a zero-residual player."""
     scaler, clf, median, conversion, hazard = model
     allocations = state.allocations(*plan, hazard)
@@ -147,7 +147,10 @@ def contribution(state, plan, profile, model, par, *, moments=None):
         neutral[:, 14:] = 0
         p = clf.predict_proba(scaler.transform(np.vstack((x, neutral))))
         actual, reference = np.split(legal_rates(p, conversion[stage]), 2)
-        effects[role, :2] += weights @ (actual - reference)
+        change = weights @ (actual - reference)
+        effects[role, :2] += change
+        if phase_effects is not None:
+            phase_effects[stage] += change
         if moments is not None:
             var, neutral_var = np.split(legal_variance(p, moments[stage]), 2)
             effects[role, 2] += weights @ (var - neutral_var)
