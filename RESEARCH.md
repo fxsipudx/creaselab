@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Is repeat-wicket risk too high on observed states?](docs/research/post-wicket.md) | Yes: 5.50% vs 4.75% per exposed attempt. Timing, role and pressure adjustments worsened both primary losses. |
 | [Where do excess two-wicket forecasts arise?](docs/research/repeat-wickets.md) | Conditional repeat frequency accounts for 1.65 of 1.76 excess percentage points. The gap persists within first-hit timing bands. |
 | [Does the scoring environment persist across overs?](docs/research/two-over-persistence.md) | Sharing the tilt improved 25+ Brier versus independent tilts, but worsened CRPS versus the connected control. No adoption. |
 | [Does connecting two overs improve forecasts?](docs/research/two-over.md) | IPL: better run CRPS against both controls, but only three of six gates passed. Better starter selection did not reliably improve runs. Research only. |
