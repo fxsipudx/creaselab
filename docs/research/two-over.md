@@ -156,3 +156,23 @@ and eight format/incomplete matches were excluded; no penalty innings.
 One invalid prefix stopped later starts. At the decision level 685
 starts were ineligible before support and 3,287 lacked initial support.
 The panel audit tests the forecast clock and labels, not kernel equivalence.
+
+## Pre-score numerical amendment
+
+Use paired independent uniform paths (8,192 per window, two 4,096 halves,
+seed derived from window key) rather than merging incompatible histories.
+Same first path and second random numbers across B-E. Sample class and
+within-class event by one inverse CDF. Average the selector probabilities
+before drawing a candidate. Report rejected paths per arm. No resampling
+within branches. Score the finite empirical forecasts as issued; report
+half-panel paired changes. No advancement if either half reverses a primary
+improvement. Report zero-frequency and clipping limitations.
+
+Before scoring: exhaustive unmerged binary paths on small laws, including
+strike and exposure, versus an independent calculation (1e-10). For the
+2018 final after nine and first supported 2018 chase after 18 overs,
+compare two independent 131,072-path runs: maximum difference <= .01
+on run CDFs, 25+, multi-wicket and reached selector marginals. Check
+first-over marginal against the deterministic kernel to .01 CDF.
+These are engineering tolerances, not bounds on individual 8,192-path
+forecasts. No approximation of state by aggregating path histories.
