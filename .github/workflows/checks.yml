@@ -32,4 +32,4 @@ jobs:
             test_ability_ablation test_contribution test_dispersion test_wicket_feedback test_artifact \
             test_benchmark_sidecar test_receipts test_tactics test_tactical_artifact test_captain_context \
             test_over_scenarios test_state_response test_over_kernel test_over_dependence test_dynamic_over \
-            test_first_par test_innings_split test_remaining_depth
+            test_first_par test_innings_split test_remaining_depth test_two_over_panel

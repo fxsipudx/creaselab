@@ -133,3 +133,26 @@ label an observed-boundary diagnostic if used. Report OTHER shares,
 run RMSE, 0-8 and any-wicket Brier, and equal-window forecast vs observed
 25+ rates by innings for every arm. Show 2018 final as illustration only.
 No implied causal decision value, no modification to live forecasts.
+
+## Pre-score denominator audit
+
+Protocol `2b85dec`. Run `python two_over_panel.py`. No A-E fits or scores.
+The 11,000 unique windows span 592 fixtures. Second-starter diagnostics
+are labels only; thin and OTHER can overlap.
+
+| Windows | First | Chase | Total |
+| --- | ---: | ---: | ---: |
+| Eligible | 5,798 | 5,202 | 11,000 |
+| Reached second decision | 5,796 | 5,066 | 10,862 |
+| Ended before second decision | 2 | 136 | 138 |
+| Second starter below 60 | 408 | 464 | 872 |
+| Second starter not previously used (OTHER) | 719 | 730 | 1,449 |
+| Unknown opening strike | 62 | 74 | 136 |
+| Split bowling within window | 6 | 17 | 23 |
+
+The 138 early endings were 132 completed chases and six all-outs.
+No eligible label exhausted the archive prematurely. Seven method matches
+and eight format/incomplete matches were excluded; no penalty innings.
+One invalid prefix stopped later starts. At the decision level 685
+starts were ineligible before support and 3,287 lacked initial support.
+The panel audit tests the forecast clock and labels, not kernel equivalence.
