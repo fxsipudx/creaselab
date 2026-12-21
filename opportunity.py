@@ -118,7 +118,8 @@ def inputs(f, history):
             yield inn, role, xi, *design(work)
 
 
-def panel():
+def panel(*, include_unreached=False):
+    """Keep zero-weight future phases when a joint forecast needs all three."""
     history = History()
     for kind, (_, mid, league, m) in events():
         if kind == "update":
@@ -138,7 +139,7 @@ def panel():
         rows = []
         for inn, role, xi, prior, x in planned:
             for stage, n in enumerate(lengths[inn]):
-                if not n:
+                if not n and not include_unreached:
                     continue
                 actual = np.array([counts[p][role, stage] for p in xi])
                 rows.append(

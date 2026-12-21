@@ -28,4 +28,4 @@ jobs:
             test_scoring test_simulate test_squad test_strength test_venue \
             test_depth test_live test_progression test_sequence test_shots test_scoreboard test_challenger \
             test_score_curve test_over test_pace test_resource_level test_era_ratings \
-            test_player_persistence test_opportunity
+            test_player_persistence test_opportunity test_bowling_projection

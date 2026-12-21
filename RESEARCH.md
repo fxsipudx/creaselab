@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Can we constrain bowling opportunities?](docs/research/bowling-projection.md) | KL projection respected marginal quotas and improved historical share and count scores. No winner test. |
 | [Can we forecast starter opportunity?](docs/research/opportunity.md) | Relative ranks improved phase shares but not materially the ball counts. Bowling totals often exceeded 24. |
 | [Which player rates repeat?](docs/research/player-persistence.md) | Bowling boundary suppression repeated more than credited wickets in six archives. This is not a half-life estimate. |
 | [Which in-play model?](SCOREBOARD_V2.md) | Keep frozen v1. The simpler revision improved early calibration but lost on pooled loss. |
