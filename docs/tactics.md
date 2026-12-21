@@ -1,6 +1,6 @@
 # Two-sided chase planner
 
-Exploratory, read-only advice for regulation BBL 16 and IPL 2026 chases
+Exploratory, read-only statistics for regulation BBL 16 and IPL 2026 chases
 at completed overs 6 through 19. This is not an optimized win policy.
 It cannot issue forecasts or modify the ledger. It does not infer which
 players are fit or whether a Surge has been called.
@@ -39,6 +39,32 @@ unknown. Assume it persists until updated. Check current regulations
 and signals; no timer or weather is simulated. See Cricket Australia on
 [BBL 16 roles and Surge](https://www.cricket.com.au/news/4588261) and
 [over-rate restrictions](https://www.cricket.com.au/news/4568917).
+
+## Historical evidence
+
+The CLI requires the local league Cricsheet ZIP (`--archive` to override).
+One prior match contributes at most one next over. Use only games ending
+before the fixture date, BBL since 10 December 2020 and IPL since 31 March
+2023, with a 20-over target and no recorded result method. These are broad
+rule eras, not identical conditions. Match the same completed over, within
+one wicket and one run per over of the required rate. These bands are
+descriptive choices, not fitted or validated cutoffs. No venue, batter,
+bowler, penalty or team adjustment. Archive date filtering cannot verify
+when a historical data correction was published.
+
+Each chase must have started its next over. Count whether that over met
+its own starting required pace, whether it did so without a dismissal,
+and whether any wicket fell (including run-outs). Include short winning
+or all-out overs; omit other partial overs. The Wilson 95% intervals are
+approximate per-match sampling intervals, not uncertainty on causal
+advantages. Zero support gives null, never zero probability. BBL Surge
+splits use recorded batting powerplays; missing annotations are unknown.
+For an unused Surge compare observed calls now and deferrals separately;
+no assumption that the batting side selected timing at random.
+
+The engine does not rank strokes, field placements or bowling changes by
+win gain. Without an archive the Python planning API returns no historical
+evidence, not fallback coaching advice.
 
 ## Interpretation
 

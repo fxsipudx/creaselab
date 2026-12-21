@@ -5,6 +5,7 @@ from unittest.mock import patch
 from tactics import advise, rotation
 from tactical_choice import forecast
 from tactical_rotation import plans
+from tactical_stats import example, summarize
 from test_over import match
 
 
@@ -35,6 +36,42 @@ def fixture():
 
 
 class TacticalTest(unittest.TestCase):
+    def test_chase_evidence_cutoff_and_surge(self):
+        data = dict(fixture(), score=60, wickets=0, target=120)
+        game = match("2026-12-20")
+        game["info"].update(
+            event=dict(name="Big Bash League"), overs=20, balls_per_over=6, outcome={}
+        )
+        chase = game["innings"][0]
+        chase["overs"] = (chase["overs"] * 2)[:11]
+        chase["overs"] = [dict(o, over=i) for i, o in enumerate(chase["overs"])]
+        chase.update(target=dict(overs=20, runs=120))
+        game["innings"] = [{}, chase]
+        self.assertEqual(example(data, game), ("unknown", (6, False, True)))
+        chase["powerplays"] = [{"type": "batting", "from": 10.1}]
+        self.assertEqual(example(data, game)[0], "start_now")
+        for change in [
+            dict(date="2026-12-20"),
+            dict(league="ipl"),
+            dict(wickets=2),
+            dict(target=131),
+        ]:
+            self.assertIsNone(example(dict(data, **change), game))
+        chase["overs"][-1]["deliveries"] = chase["overs"][-1]["deliveries"][:1]
+        self.assertIsNone(example(data, game))
+        chase["target"]["runs"] = 61
+        self.assertEqual(example(dict(data, target=61), game)[1], (1, False, True))
+
+    def test_joint_outcomes_and_empty_sample(self):
+        self.assertIsNone(summarize([])["any_dismissal"]["fraction"])
+        result = summarize([(7, True, True), (8, False, True), (3, True, False)])
+        self.assertEqual(result["batting_met_pace_no_loss"]["count"], 1)
+        self.assertEqual(result["bowling_held_below_pace"]["count"], 1)
+        self.assertEqual(result["any_dismissal"]["count"], 2)
+        low, high = result["any_dismissal"]["wilson95"]
+        self.assertLess(low, 2 / 3)
+        self.assertGreater(high, 2 / 3)
+
     def test_both_sides_same_state(self):
         r = advise(fixture(), Model())
         self.assertEqual(r["batting"]["pace_target"], 7)

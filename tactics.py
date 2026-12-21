@@ -9,6 +9,7 @@ from pathlib import Path
 
 from scoreboard_artifact import load_artifact
 from tactical_rotation import plans, priority
+from tactical_stats import evidence
 
 
 def leverage(model, completed, score, lost, target):
@@ -72,7 +73,7 @@ def rotation(used, last, strike, n, restricted):
     )
 
 
-def advise(data, model):
+def advise(data, model, archive=None):
     league, day = data["league"], date.fromisoformat(data["date"])
     if league != model.league or day.year != model.year:
         raise ValueError("Artifact mismatch")
@@ -159,31 +160,14 @@ def advise(data, model):
         singles_cushion=left - need,
         pace_target=pace,
         after_six_singles=max(0, need - 6),
-        advice=(
-            "Rotate strike; singles alone meet the required rate. Avoid forcing a boundary."
-            if need <= left
-            else f"Find {need-left} extra runs above one per ball. Run twos or attack gaps; replace every dot."
-        ),
     )
     bowling = dict(
         remaining={p: 4 - v for p, v in used.items()},
         blocked_last=sorted(last),
-        advice=(
-            "Deny singles and attack the stumps; conceding six singles an over loses."
-            if need <= left
-            else f"Hold the next over below {pace} runs to push the chase above its current pace. Protect boundary options."
-        ),
+        max_runs_below_pace=pace - 1,
     )
-    if pace > 12:
-        batting[
-            "advice"
-        ] = "Prioritize boundary opportunities: even two runs every ball is below the required rate."
-    if lost == 9:
-        batting["advice"] += " Last pair: any dismissal ends the chase."
     if n == 19:
-        bowling[
-            "advice"
-        ] = f"Concede at most {need-1} runs to prevent a regulation chase win; {need-1} ties the scores."
+        bowling["runs_for_tie"] = need - 1
     if restriction is None or (data["surge"] == "unknown" and restriction != 2):
         batting["field"] = "Verify the field restrictions before targeting gaps."
         bowling["field"] = "Confirm the fielding cap before assigning restricted overs."
@@ -200,29 +184,17 @@ def advise(data, model):
                 if len(starts) == len(scenarios) == 1
                 else "No timing advantage on quotas alone. Choose with the settled pair and field in mind."
                 if len(starts) == len(scenarios)
-                else "Consider these windows to face fewer strike overs. Recheck after every bowling change."
+                else "These windows reduce maximum strike coverage under the supplied tier, not necessarily runs conceded."
             ),
         )
-        bowling[
-            "surge"
-        ] = "Plan for the earliest legal window and reassess if deferred."
+        bowling["surge"] = "Coverage is conditional on the batting team's choice."
     elif restriction == 2:
-        batting[
-            "surge"
-        ] = "Only two boundary riders: target uncovered gaps; no extra field benefit from timing."
-        bowling["surge"] = "Use the two boundary riders for the highest-risk zones."
+        batting["field"] = bowling[
+            "field"
+        ] = "At most two outside; no extra field benefit from Surge timing."
     elif data["surge"] != "none":
         active = scenarios.get("announced", {}).get("next_outside_cap") == 2
-        batting["surge"] = (
-            "Attack gaps outside the ring while restricted."
-            if active
-            else "Surge finished: reassess the boundary field."
-        )
-        bowling["surge"] = (
-            "Protect the two most exposed boundary zones."
-            if active
-            else "Restore the permitted boundary cover."
-        )
+        batting["surge"] = bowling["surge"] = "active" if active else "finished"
     # Convert both sides' plans to the same next-over score requirements.
     tradeoffs = []
     for runs in sorted({max(0, pace - 2), pace, pace + 2, 6}):
@@ -241,13 +213,18 @@ def advise(data, model):
                 else "defended",
             )
         )
+    stats = evidence(data, archive) if archive is not None else None
+    if stats:
+        batting["met_pace_without_loss"] = stats["overall"]["batting_met_pace_no_loss"]
+        bowling["held_below_pace"] = stats["overall"]["bowling_held_below_pace"]
     return dict(
         batting=batting,
         bowling=bowling,
         scenarios=scenarios,
         next_over_if_no_wickets=tradeoffs,
         sensitivity=leverage(model, n, score, lost, target),
-        interpretation="Planning heuristics, not causal win gains. Prefer strike coverage in restricted overs, then earlier use.",
+        historical_evidence=stats,
+        interpretation="Quota scenarios use supplied tiers, not player effects. No validated action ranking.",
     )
 
 
@@ -256,6 +233,9 @@ def main():
     p.add_argument("input", type=Path)
     p.add_argument("--artifact", type=Path, required=True)
     p.add_argument("--artifact-hash", required=True)
+    p.add_argument(
+        "--archive", type=Path, help="Cricsheet ZIP; defaults to <league>_json.zip"
+    )
     p.add_argument(
         "--prefix",
         type=Path,
@@ -269,7 +249,7 @@ def main():
         data["league"],
         date.fromisoformat(data["date"]).year,
     )
-    report = advise(data, model)
+    report = advise(data, model, args.archive or Path(data["league"] + "_json.zip"))
     if args.prefix:
         overs = json.loads(args.prefix.read_bytes())
         if len(overs) != data["completed"] or any(
