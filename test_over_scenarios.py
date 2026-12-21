@@ -2,7 +2,15 @@ import unittest
 
 import numpy as np
 
-from over_scenarios import History, Prefix, compare, outcomes, panel
+from over_scenarios import (
+    History,
+    Prefix,
+    band_rates,
+    compare,
+    next_striker,
+    outcomes,
+    panel,
+)
 from test_over import delivery, match
 
 
@@ -18,6 +26,40 @@ def game(day):
 
 
 class ScenarioTests(unittest.TestCase):
+    def test_strike_parity_and_unknowns(self):
+        for n in (0, 1, 2, 3, 4, 6):
+            self.assertEqual(next_striker(delivery("A", n)), "X" if n % 2 else "Y")
+        for change in (
+            dict(wickets=[{"kind": "run out"}]),
+            dict(extras={"byes": 1}),
+            dict(overthrows=True),
+            dict(runs=dict(total=4, batter=4, non_boundary=True)),
+        ):
+            self.assertIsNone(next_striker(dict(delivery("A"), **change)))
+
+    def test_strike_only_changes_batter_inputs(self):
+        m = game("2018-04-20")
+        state = list(panel([("a", m)], History(), audit=True))[-1]
+        self.assertEqual([r[-5] for r in state[6]], [0, 1, -1])
+        m["innings"][0]["overs"][6]["deliveries"][0].update(batter="Y", non_striker="X")
+        changed = list(panel([("a", m)], History(), audit=True))[-1]
+        self.assertFalse(changed[8])
+        np.testing.assert_array_equal(state[6], changed[6])
+
+    def test_phase_shrinkage_and_no_same_day_baseline(self):
+        h = History()
+        games = [
+            (str(i), game(day))
+            for i, day in enumerate(("2017-04-20", "2017-04-20", "2017-04-21"))
+        ]
+        list(panel(games, h, audit=True))
+        stats = h.residuals["bowl", "A"]
+        # Two matches with identical frozen priors: three early overs and one middle each.
+        np.testing.assert_allclose(stats[:, 0], [36, 12, 0])
+        np.testing.assert_allclose(stats[:, 1], [-0.35 * 36, -0.35 * 12, 0])
+        np.testing.assert_allclose(band_rates(stats, 2), stats.sum(axis=0)[1:] / 148)
+        self.assertLess(band_rates(stats, 0)[0], band_rates(stats, 2)[0])
+
     def test_no_future_balls_in_design(self):
         m = game("2018-04-20")
         rows = [("a", game("2018-04-20")), ("b", m)]
