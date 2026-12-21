@@ -21,7 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
-| [Does connecting two overs improve forecasts?](docs/research/two-over.md) | IPL A-E comparison specified before scoring. Contextual captain response is an attribution test, not a separate advancement gate. |
+| [Does connecting two overs improve forecasts?](docs/research/two-over.md) | IPL: better run CRPS against both controls, but only three of six gates passed. Better starter selection did not reliably improve runs. Research only. |
 | [Can waiting batters improve remaining-run forecasts?](docs/research/remaining-depth.md) | No clear improvement across 5,910 IPL checkpoints. The final replay cannot distinguish the two batters' wicket costs. |
 | [Can we preserve chase forecasts while correcting first innings?](docs/research/innings-split.md) | All 5,361 chases unchanged. First-innings 15+ frequency closer, but both primary score gains inconclusive. |
 | [Can first-innings par close the IPL scoring gap?](docs/research/first-par.md) | Environment features closed 68% of the marginal 15+ gap, but neither primary score passed. The full refit hurt chases. |

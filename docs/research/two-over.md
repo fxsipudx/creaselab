@@ -176,3 +176,90 @@ on run CDFs, 25+, multi-wicket and reached selector marginals. Check
 first-over marginal against the deterministic kernel to .01 CDF.
 These are engineering tolerances, not bounds on individual 8,192-path
 forecasts. No approximation of state by aggregating path histories.
+
+## Result: three of six checks passed, no advancement
+
+Plan `2b85dec`, numerical amendment `a984860`. All 11,000 windows
+scored in 592 fixtures. Lower is better throughout. Scores below average
+within match before averaging across matches; RMSE is the square root
+of that mean squared error.
+
+| Model | CRPS | 25+ Brier | 2+ wickets log loss | RMSE | 0-8 Brier | Any wicket Brier |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A direct | 3.763406 | .131694 | .366698 | 6.761 | .071977 | .240416 |
+| B disconnected | 3.625668 | .127381 | .366337 | 6.575 | .067919 | .238919 |
+| C scoreboard | 3.623389 | .127173 | .365902 | 6.573 | .067876 | .238880 |
+| D batting | 3.619450 | .127036 | .366057 | 6.567 | .067899 | .238844 |
+| E captain | 3.619440 | .127037 | .366034 | 6.567 | .067905 | .238845 |
+
+| Change | CRPS [paired 95%] | 25+ Brier [paired 95%] | 2+ wickets log loss [paired 95%] |
+| --- | ---: | ---: | ---: |
+| E-A | -.143966 [-.173595,-.114492] | -.004657 [-.006264,-.003111] | -.000664 [-.003586,+.002331] |
+| E-B | -.006227 [-.012390,-.0000792] | -.000344 [-.000699,+.0000163] | -.000302 [-.000999,+.000390] |
+| C-B | -.002279 [-.006522,+.002038] | -.000208 [-.000460,+.000047] | -.000435 [-.001045,+.000182] |
+| D-C | -.003938 [-.007203,-.000662] | -.000137 [-.000324,+.000053] | +.000156 [-.000093,+.000411] |
+| E-D | -.000010 [-.000116,+.000096] | +.000001 [-.000006,+.000008] | -.000023 [-.000053,+.000005] |
+
+All six primary point changes were negative in both independent halves.
+E-B CRPS changes were -.006555 and -.005869. The D-C improvement in
+CRPS was the clearest incremental contribution, not proof of a causal
+strike effect. E-D CRPS changed sign across halves. On the 10,862
+reached second decisions, pre-window starter log loss improved from
+1.245972 to 1.244056 nats (change -.001916, interval [-.002570,-.001280]).
+Match-weighted OTHER forecasts were 14.51% frozen and 14.47% contextual
+vs 13.67% observed (different weighting from the window counts).
+
+### Tail check
+
+| Equal-window 25+ frequency | A | B | C | D | E | Observed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First innings | 16.66% | 17.92% | 18.34% | 18.19% | 18.19% | 20.35% |
+| Chase | 12.22% | 15.84% | 15.01% | 14.95% | 14.95% | 15.61% |
+| All | 14.56% | 16.93% | 16.76% | 16.66% | 16.66% | 18.11% |
+
+Connecting the overs did not remove the first-innings miss. In chases
+B's marginal frequency was closer. E-B first-innings multiple-wicket
+log loss worsened by .000843 [.000124,.001591], a secondary warning.
+Do not infer a pitch effect from frequency discrepancies alone.
+
+### 2018 final: conditional scenarios, not a ranking
+
+SRH 70/2 after nine. E integrates over second-bowler choices and does
+not receive Jadeja's actual selection. Only Chahar's window is scored.
+
+| First starter | Mean runs | 25+ | 0-8 | Any wicket | 2+ wickets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chahar | 15.66 | 7.40% | 8.92% | 35.30% | 6.15% |
+| Ngidi | 14.23 | 3.86% | 13.11% | 35.67% | 6.45% |
+| Thakur | 14.90 | 5.40% | 11.58% | 35.99% | 6.49% |
+| Karn Sharma | 14.85 | 5.21% | 10.89% | 36.15% | 6.24% |
+| Bravo | 15.30 | 6.05% | 9.40% | 35.72% | 6.46% |
+
+Chahar conceded three, Jadeja 17, neither took a wicket. Neither the
+realized 20 nor the alternative forecasts identify the optimal first
+bowler or the value of saving overs for later.
+
+### Numerical audit and reproduction
+
+Run `python -m unittest test_two_over_panel test_two_over`, then
+`python two_over.py` with the local IPL archive. The unmerged binary
+reference enumerates all 4,096 dot/single sequences and compares to
+product quadrature through the compiled engine. A separate wicket
+reference checks the joint distribution and selection marginals.
+Real fixtures use sampled paths, **not** exact convolution. For the
+2018 final and late chase `1136562` the maximum independent-run
+discrepancies were .001999 and .002251. Both first-over CDF checks
+passed the .01 tolerance. On an Apple M2 with four concurrent workers,
+warm draw plus propagation for all B-E arms took 24.44 ms median,
+32.46 ms p95, excluding model fitting, feature construction and scoring.
+Maximum rejected path fraction was .4395% per arm; mean E rejection
+was .00108%. Rare events can receive zero simulated frequency; clipping
+limits, but does not eliminate, the resulting log-score sensitivity.
+The bootstrap conditions on fitted models and sampled forecasts.
+
+Local `two-over.json` uses A-E rows, with MSE rather than RMSE in
+the fourth column. Change arrays are full, first half, second half in
+the contrast order above. Calibration appends observed frequency;
+selection lists frozen/connected losses, frozen/connected OTHER shares
+and observed share. Final arrays are 25+, 0-8, any wicket, 2+, mean.
+These repeatedly examined seasons are development data only.
