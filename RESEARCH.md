@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Do players respond differently to match state?](docs/research/state-response.md) | Richer shared state helped run forecasts. Individual state histories worsened pooled dismissal loss. No promotion. |
 | [Do phase and strike improve over scenarios?](docs/research/phase-strike.md) | Opening strike improved individual predictions; phase residuals worsened pooled team run MSE. No rotation valuation. |
 | [What might happen if this bowler faces this batting pair?](docs/research/over-scenarios.md) | Player histories improved both team endpoints in IPL and CPL. Direct encounters failed in all five leagues. |
 | [Does role by situation predict captain choices?](docs/research/captain-context.md) | Five-league selection loss improved; no clear runs advantage for surprise picks. Research only. |

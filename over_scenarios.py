@@ -96,9 +96,11 @@ class Prefix:
         self.last = set()
         self.pair = []
         self.striker = None
+        self.last_runs = self.last_falls = 0
         self.n = self.score = self.w = 0
 
     def observe(self, balls):
+        score, wickets = self.score, self.w
         legal = 0
         group = set()
         for b in balls:
@@ -113,6 +115,7 @@ class Prefix:
         if legal != 6 or group & self.last or any(self.used[p] >= 4 for p in group):
             raise ValueError("Invalid completed over")
         self.last = group
+        self.last_runs, self.last_falls = self.score - score, self.w - wickets
         self.used.update(group)
         self.n += 1
         final = balls[-1]
@@ -198,7 +201,7 @@ def outcomes(pair, balls):
     ]
 
 
-def panel(matches, h, *, adjusted=False, strike=False, audit=False):
+def panel(matches, h, *, adjusted=False, strike=False, audit=False, extension=None):
     for mid, m in chronological(matches, h.update):
         h.prepare(m)
         info = m["info"]
@@ -221,6 +224,7 @@ def panel(matches, h, *, adjusted=False, strike=False, audit=False):
                 balls = [identified(b, ids) for b in o["deliveries"]]
                 if state.n >= 6 and len(state.pair) == 2:
                     p = balls[0]["bowler"]
+                    extra = extension.features(state, p) if extension else ()
                     record = (
                         mid,
                         info["dates"][0],
@@ -244,7 +248,9 @@ def panel(matches, h, *, adjusted=False, strike=False, audit=False):
                             counts[state.striker],
                             sum(counts[a] for a in state.pair if a != state.striker),
                         )
-                    yield record
+                    if extension:
+                        extra += extension.record(m, state, p, balls)
+                    yield record + extra
                 try:
                     state.observe(balls)
                 except ValueError:
