@@ -1,4 +1,4 @@
-import argparse, hashlib, json
+import argparse, json
 import warnings
 from pathlib import Path
 import numpy as np
@@ -10,6 +10,7 @@ from delivery_study import design
 from shot_labels import load_labels
 from shot_replay import build
 from shot_report import summarize
+from study_io import sha256
 
 
 def counts(items, key):
@@ -31,14 +32,6 @@ def clean(x):
     if isinstance(x, np.generic):
         return native(x)
     return x if x is None or isinstance(x, (str, int, float, bool)) else str(x)
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def dump(path, obj):
@@ -126,7 +119,7 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     dump(out / "matches.json", records)
     dump(out / "metrics.json", summarize(records))
-    patterns = "shot*.py delivery*.py profiles.py cricket.py eras.py matchup.py player_meta.csv ipl_json.zip .local_verified_shots.csv .local_ipl_labels.csv".split()
+    patterns = "shot*.py delivery*.py study_io.py profiles.py cricket.py eras.py matchup.py player_meta.csv ipl_json.zip .local_verified_shots.csv .local_ipl_labels.csv".split()
     manifest = {}
     for pattern in patterns:
         for path in sorted(Path(".").glob(pattern)):

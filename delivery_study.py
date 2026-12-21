@@ -1,4 +1,4 @@
-import argparse, glob, hashlib, json, os
+import argparse, glob, json, os
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
@@ -6,6 +6,7 @@ from threadpoolctl import threadpool_limits
 from cricket import load
 from delivery_data import dataset
 from delivery_report import summarize
+from study_io import sha256
 
 
 def design(rows):
@@ -25,14 +26,6 @@ def design(rows):
         "history": x[:, :53],
         "interaction": x,
     }
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
 
 
 def losses(x, train, test, y):

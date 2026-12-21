@@ -1,5 +1,9 @@
 # Reproducing CreaseLab
 
+[Offline audit](#audit-without-training) | [Setup](#full-setup) |
+[Core replay](#test-and-recreate-the-core-backtest) |
+[Optional experiments](#optional-studies) | [Output keys](#reading-the-results)
+
 ## Audit without training
 
 `python verify_evidence.py` checks the three output file hashes in
@@ -62,6 +66,12 @@ coverage, attribution and data licensing.
 
 ## Optional studies
 
+Use the individual guides for the [v1 ledger](INPLAY.md), [v2 curve](SCOREBOARD_V2.md),
+[bowling reserve](BOWLING.md), [next over](NEXT_OVER.md) and
+[tracking audit](TRACKING_RESEARCH.md). The tracking audit requires a network
+connection. The other sections below describe independent experiments;
+you do not need to run them all to use the forecast CLI.
+
 ### Local shot-label audit (no training)
 
 Use the [2018-24 workbook](https://github.com/mansari40/DataScienceLab-T20Cricket-Project/blob/0f5d3f7e919e6bb992432e008b3c1a1410ea1f29/IPL_2018_2024.xlsx)
@@ -111,7 +121,7 @@ python control_recovery.py
 
 The study writes match-level summed losses, metrics and SHA-256 input
 hashes into a new directory. The two diagnostics print JSON and JSON
-lines respectively; the recovery seed is 42. See [research notes](RESEARCH.md#does-batting-control-predict-later-deliveries).
+lines respectively; the recovery seed is 42. See [research notes](docs/research/delivery.md#does-batting-control-predict-later-deliveries).
 
 ### In-play player comparison
 
@@ -131,7 +141,7 @@ The challenger recomputes A, requires exact equality with the saved
 rows, fits B on the same yearly splits and calls the frozen paired
 comparison. Outputs under `challenger-results` include predictions,
 metrics and input hashes. See [protocol](INPLAY.md) and
-[development results](RESEARCH.md#does-player-information-beat-the-in-play-scoreboard).
+[development results](docs/research/in-play.md#does-player-information-beat-the-in-play-scoreboard).
 
 ### Airport weather and probability blend
 
@@ -155,7 +165,7 @@ The corrected run uses a fresh `weather-results/benchmark` directory
 annual probabilities, match sums and metrics. Do not use the discarded
 local `study` run: an early thermal prefix collided with watched balls.
 `blend_check.py` requires only the IPL archive and model dependencies
-and prints the unrestricted comparison. See [research notes](RESEARCH.md#do-pre-start-airport-observations-improve-chase-predictions).
+and prints the unrestricted comparison. See [research notes](docs/research/in-play.md#do-pre-start-airport-observations-improve-chase-predictions).
 
 ### Matched architecture benchmark
 
@@ -178,7 +188,7 @@ probabilities, calibration in 5-point bins, metrics and manifests.
 Sensitivity consumes the real runs (same source archives required).
 It expands the primary grid of C=.01/.1/1 and 60/150/300 trees and
 checks annual IPL refits using the original settings. The last command
-fits separate remaining-run regressions. [Research notes](RESEARCH.md#does-nonlinear-prediction-beat-a-refreshed-baseline).
+fits separate remaining-run regressions. [Research notes](docs/research/in-play.md#does-nonlinear-prediction-beat-a-refreshed-baseline).
 
 ### Shared match conditions
 
@@ -197,7 +207,7 @@ earlier donor ID. Cuts 3/6/10/15 score the remaining first innings;
 20 denotes the innings break even for an all-out side. `metrics.json`
 reports RMSE, paired year resampling and omitted-year differences.
 `conditions_check.py` prints the IPL raw-rate and synthetic checks.
-See [research notes](RESEARCH.md#do-first-innings-surprises-predict-the-chase).
+See [research notes](docs/research/in-play.md#do-first-innings-surprises-predict-the-chase).
 
 ### Batting depth
 
@@ -218,7 +228,7 @@ the parent with `--out`). Match records contain sums; `runs` in the
 metrics report is mean squared error, not RMSE. The manifest identifies
 excluded games and hashes inputs. The last three commands print IPL
 synthetic recovery, within-era refits and matched residual rates.
-See [batting depth](RESEARCH.md#does-the-quality-of-waiting-batters-predict-the-next-delivery).
+See [batting depth](docs/research/batting.md#does-the-quality-of-waiting-batters-predict-the-next-delivery).
 
 ### Batter progression across competitions
 
@@ -245,7 +255,7 @@ adds faced. `curve` replaces log faced and its zero indicator with a
 shared spline. `player` also fits a batter-specific centered capped
 slope, scaled by 0.25 before the common L2 penalty (C=0.1). The player
 IDs and categorical dictionary are fitted on 2016-22 only. See the
-[research notes](RESEARCH.md#does-a-set-batter-score-faster-or-become-safer).
+[research notes](docs/research/batting.md#does-a-set-batter-score-faster-or-become-safer).
 
 ### In-play scoring study
 
@@ -265,7 +275,7 @@ diagnostic explicitly uses current tags and is not deployable. The final
 two commands print annual JSON lines; pool with delivery counts `n`.
 The negative control permutes category names within matches (seed 42),
 not time. Synthetic labels use seed 77. Rows with no prior training season
-are excluded from outcome model fitting. See [research notes](RESEARCH.md#can-we-predict-what-a-bowler-will-deliver-next)
+are excluded from outcome model fitting. See [research notes](docs/research/delivery.md#can-we-predict-what-a-bowler-will-deliver-next)
 for the earlier next-delivery experiment.
 
 ### In-play sequence study

@@ -80,7 +80,7 @@ def labels(match, winner, outcome):
         return False, None, None, None
     runs = target.get("runs") if isinstance(target, dict) else getattr(target, "runs")
     wickets = [0, 0]
-    for i, over, ball in cricket.balls(match):
+    for i, _, ball in cricket.balls(match):
         if i < 2:
             ws = ball.get("wickets") or []
             if isinstance(ws, dict):
@@ -107,7 +107,7 @@ def replay(matches, target=None):
     def release(day):
         limit = date.fromisoformat(day).toordinal()
         while heap and heap[0][0] < limit:
-            end, n, mid, m, f, winner, eligible, score = heappop(heap)
+            _, _, _, m, f, winner, eligible, score = heappop(heap)
             r.update(m, f, winner)
             if eligible:
                 past.append((canonical(f["venue"]), score))

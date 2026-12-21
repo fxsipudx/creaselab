@@ -32,7 +32,7 @@ def main():
     for league in LEAGUES:
         strata = [defaultdict(lambda: [[], []]) for _ in COMPS]
         raw = [[[0, 0, 0], [0, 0, 0]] for _ in COMPS]
-        for mid, year, base, bat_id, faced, watched, runs, y in stream(
+        for mid, year, base, bat_id, faced, _, _, y in stream(
             league + "_json.zip"
         ):
             if not 2023 <= year <= 2026:

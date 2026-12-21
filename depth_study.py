@@ -1,4 +1,4 @@
-import argparse, glob, hashlib, json, warnings
+import argparse, glob, json, warnings
 from pathlib import Path
 from sklearn.exceptions import ConvergenceWarning
 from threadpoolctl import threadpool_limits
@@ -7,6 +7,7 @@ from depth_features import MODELS
 from depth_fit import evaluate
 from depth_replay import build
 from sequence_report import summarize
+from study_io import sha256
 
 
 def clean(obj):
@@ -21,14 +22,6 @@ def write_json(path, obj):
     with open(path, "x", encoding="utf-8") as f:
         json.dump(clean(obj), f, indent=2, sort_keys=True, allow_nan=False)
         f.write("\n")
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def main():
@@ -64,6 +57,7 @@ def main():
         "progression_fit.py",
         "sequence_report.py",
         "cricket.py",
+        "study_io.py",
         args.league + "_json.zip",
     ]
     counts = {

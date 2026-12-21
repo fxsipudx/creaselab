@@ -1,4 +1,4 @@
-import argparse, glob, hashlib, json, warnings
+import argparse, glob, json, warnings
 from pathlib import Path
 import sklearn.exceptions
 from threadpoolctl import threadpool_limits
@@ -8,10 +8,7 @@ from sequence_data import events
 from sequence_features import features
 from sequence_fit import score
 from sequence_report import summarize
-
-
-def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+from study_io import sha256
 
 
 def write(path, value):
@@ -23,6 +20,7 @@ def write(path, value):
 def manifest():
     names = sorted(glob.glob("sequence*.py")) + [
         "cricket.py",
+        "study_io.py",
         "shot_labels.py",
         ".local_ipl_labels.csv",
         ".local_verified_shots.csv",

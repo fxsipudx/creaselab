@@ -1,7 +1,6 @@
 """Matched development replay against the frozen scoreboard-v1 model."""
 
 import argparse
-import hashlib
 import json
 from collections import defaultdict
 from itertools import groupby
@@ -12,6 +11,8 @@ from threadpoolctl import threadpool_limits
 
 import cricket
 import scoreboard as baseline
+from replay_clock import chronological
+from study_io import sha256
 
 
 def progression(match):
@@ -45,38 +46,32 @@ def progression(match):
 
 def additions(matches):
     ratings = cricket.Ratings()
-    pending = []
-    for day, group in groupby(matches, lambda m: m[1]["info"]["dates"][0]):
-        for end, _, m in sorted(pending, key=lambda item: item[:2]):
-            if end >= day:
-                break
-            # Only reconstruct a lineup after its match is complete.
-            info = m["info"]
-            try:
-                f = cricket.fixture(m)
-            except ValueError:
-                f = dict(
-                    teams=list(map(cricket.team, info["teams"])),
-                    date=info["dates"][0],
-                    venue=info["venue"],
-                    xi={cricket.team(t): [] for t in info["teams"]},
-                )
-            ratings.update(m, f, None)
-        pending = [item for item in pending if item[0] >= day]
-        for mid, m in group:
-            info = m["info"]
-            pending.append((info["dates"][-1], mid, m))
-            if not m["innings"]:
-                continue
-            first = cricket.team(m["innings"][0]["team"])
-            other = next(
-                cricket.team(t) for t in info["teams"] if cricket.team(t) != first
+
+    def update(m):
+        info = m["info"]
+        try:
+            f = cricket.fixture(m)
+        except ValueError:
+            teams = list(map(cricket.team, info["teams"]))
+            f = dict(
+                teams=teams,
+                date=info["dates"][0],
+                venue=info["venue"],
+                xi={t: [] for t in teams},
             )
-            f = dict(date=day, teams=[first, other], venue=info["venue"])
-            # Skip Elo and venue, keep only the six adjusted phase contrasts.
-            skill = ratings.features(f, post=False)[2:8]
-            for point, values in progression(m).items():
-                yield (mid, point), np.r_[skill, values]
+        ratings.update(m, f, None)
+
+    for mid, m in chronological(matches, update, order_by_id=True):
+        if not m["innings"]:
+            continue
+        info = m["info"]
+        first = cricket.team(m["innings"][0]["team"])
+        other = next(t for t in map(cricket.team, info["teams"]) if t != first)
+        f = dict(date=info["dates"][0], teams=[first, other], venue=info["venue"])
+        # Skip Elo and venue, keep only the six adjusted phase contrasts.
+        skill = ratings.features(f, post=False)[2:8]
+        for point, values in progression(m).items():
+            yield (mid, point), np.r_[skill, values]
 
 
 def run(matches, saved):
@@ -118,6 +113,8 @@ if __name__ == "__main__":
             Path,
             (
                 "challenger.py",
+                "replay_clock.py",
+                "study_io.py",
                 "scoreboard.py",
                 "resource_value.py",
                 "cricket.py",
@@ -125,7 +122,7 @@ if __name__ == "__main__":
             ),
         ),
     ]
-    hashes = {str(f): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    hashes = {str(f): sha256(f) for f in files}
     out.mkdir(parents=True, exist_ok=False)
     for key, value in (("predictions", b), ("metrics", metrics), ("manifest", hashes)):
         (out / (key + ".json")).write_text(json.dumps(value, allow_nan=False) + "\n")

@@ -1,10 +1,11 @@
-import argparse, glob, hashlib, json, os
+import argparse, glob, json, os
 from datetime import date
 from threadpoolctl import threadpool_limits
 from cricket import load
 from innings_data import replay
 from innings_model import predict
 from innings_report import summarize
+from study_io import sha256
 
 DROP = {"y", "score", "w1", "w2", "eligible"}
 POSTS = ("backtest/post_predictions.json", "holdout/post_predictions.json")
@@ -92,22 +93,14 @@ def attach(r, f, posts, sims):
     return z
 
 
-def sha(p):
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
-
-
 def manifest():
     names = (
         glob.glob("innings*.py")
-        + ["cricket.py", "venue.py", "metrics.py", "ipl_json.zip"]
+        + ["cricket.py", "venue.py", "metrics.py", "study_io.py", "ipl_json.zip"]
         + list(POSTS)
         + [SIMS]
     )
-    return {p: sha(p) for p in sorted(set(names))}
+    return {p: sha256(p) for p in sorted(set(names))}
 
 
 def backtest(rows):

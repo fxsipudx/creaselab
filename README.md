@@ -1,11 +1,16 @@
 # CreaseLab
 
-**How much can you predict about an IPL match before the first ball?**
+CreaseLab is a Python toolkit for IPL win probabilities before and during
+a match. It replays [Cricsheet](https://cricsheet.org/) ball-by-ball records
+using models fitted on earlier seasons. Live inputs are manual.
 
-CreaseLab is a Python research project that tests cricket forecasts at
-three points: before the toss, after the teams are announced, and at
-the innings break. It uses ball-by-ball records from [Cricsheet](https://cricsheet.org/)
-and evaluates each season using models fitted on earlier seasons.
+| Task | Start here |
+| --- | --- |
+| Verify published results without downloads | `python verify_evidence.py` |
+| Forecast a fixture | [Setup and example](#try-a-forecast) |
+| Replay or log a forecast | [Frozen v1 protocol](INPLAY.md) |
+| Inspect experimental ball-by-ball curves | [Curve CLI and limitations](SCOREBOARD_V2.md) |
+| Find a study or rerun it | [Research index](RESEARCH.md) and [reproduction guide](REPRODUCE.md) |
 
 ## What held up?
 
@@ -29,11 +34,12 @@ fresh test. These experiments do not establish a betting advantage.
 
 ## Manual live forecasts
 
-The [in-play protocol and ledger guide](INPLAY.md) covers the seven
-scoreboard checkpoints, annual replay and manual forecast publication.
-These are development forecasts, not prospective evidence yet.
-The [continuous research curve](SCOREBOARD_V2.md) is separate from the
-v1 ledger. Its remaining-run ranges undercovered; v2 was not adopted.
+The operational model is [scoreboard v1](scoreboard.py). It scored
+0.54372 match-weighted log loss across seven checkpoints in 601 decided
+IPL matches (2018-26). This is a different evaluation from the table
+above. The [ledger](ledger.py) records forecasts and settlements separately.
+A 50/50 BBL control tests publication, not IPL model performance.
+The experimental v2 curve undercovered remaining runs and is not deployed.
 
 ## Verify the results offline
 
@@ -63,12 +69,8 @@ ratings, and any players with no prior rating. Omit `xi`, `toss` and
 
 ## Explore the evidence
 
-- [Research notes](RESEARCH.md) cover the experiments, negative results,
-  uncertainty intervals and limitations.
-- [Reproduction guide](REPRODUCE.md) lists data sources, test setup,
-  experiment dependencies and result keys.
-- [Core ratings](cricket.py), [forecasting](forecast.py) and
-  [scoring](metrics.py) are the starting points for reading the code.
+[Core ratings](cricket.py), [forecasting](forecast.py) and
+[scoring](metrics.py) are the starting points for reading the code.
 
 The evidence includes derived results based on [Cricsheet](https://cricsheet.org/)
 data. Raw archives, third-party snapshots and market quotes are not

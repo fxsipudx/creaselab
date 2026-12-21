@@ -1,7 +1,7 @@
 import datetime, json
 import numpy as np
 from lineup_data import read_games
-from lineup_model import _fit, predict
+from lineup_model import _fit
 
 
 def expit(x):

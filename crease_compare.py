@@ -57,13 +57,13 @@ def summarize(cells, labels):
 def main():
     for league in LEAGUES:
         cells = {name: {} for name in COMPS}
-        for mid, year, base, bat_id, faced, watched, runs, y in stream(
+        for _, year, base, bat_id, faced, _, _, y in stream(
             league + "_json.zip"
         ):
             if not 2023 <= int(year) <= 2026:
                 continue
             stratum = (bat_id, next(k for k in base if k.startswith("innings_over_")))
-            for name, (a, b, labels) in COMPS.items():
+            for name, (a, b, _) in COMPS.items():
                 side = (
                     0 if a[0] <= faced <= a[1] else 1 if b[0] <= faced <= b[1] else None
                 )

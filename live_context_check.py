@@ -9,12 +9,12 @@ from live_fit import fit
 
 def context(matches):
     out = []
-    for mid, m in matches:
+    for _, m in matches:
         year = int(str(m["info"]["dates"][0])[:4])
         if not 2019 <= year <= 2024:
             continue
         faced, free, last_inn = {}, False, None
-        for inn, over, b in balls(m):
+        for inn, _, b in balls(m):
             if inn != last_inn:
                 faced, free, last_inn = {}, False, inn
             batter = b["batter"]
@@ -40,7 +40,7 @@ def logloss(probs, y):
 def main():
     warnings.simplefilter("error", ConvergenceWarning)
     matches = load("ipl_json.zip")
-    rows, A, B, C, y = build(matches, {})
+    rows, A, B, _, y = build(matches, {})
     z = context(matches)
     assert len(z) == len(y)
     years = np.asarray([int(r["year"]) for r in rows])

@@ -1,8 +1,9 @@
-import argparse, glob, hashlib, json, os
+import argparse, glob, json, os
 from itertools import groupby
 from lineup_data import read_games
 from lineup_model import predict
 from metrics import evaluate
+from study_io import sha256
 
 CONTROLS = ("backtest/post_predictions.json", "holdout/post_predictions.json")
 BASES = ("domestic", "shuffled", "franchise", "trees", "coin")
@@ -17,11 +18,6 @@ def write_json(path, value):
     with open(path, "x", encoding="utf-8") as f:
         json.dump(value, f, indent=2, sort_keys=True)
         f.write("\n")
-
-
-def sha256(path):
-    with open(path, "rb") as f:
-        return hashlib.sha256(f.read()).hexdigest()
 
 
 def control_rows(path):
@@ -97,7 +93,14 @@ def decided_ipl(games):
 
 
 def manifest(skipped):
-    patterns = ("lineup*.py", "cricket.py", "eras.py", "metrics.py", "*_json.zip")
+    patterns = (
+        "lineup*.py",
+        "cricket.py",
+        "eras.py",
+        "metrics.py",
+        "study_io.py",
+        "*_json.zip",
+    )
     names = [p for pattern in patterns for p in glob.glob(pattern)] + list(CONTROLS)
     paths = sorted({p for p in names if os.path.isfile(p)})
     return {"skipped": skipped, "sha256": {p: sha256(p) for p in paths}}
@@ -120,7 +123,7 @@ def main():
         print(json.dumps(result, sort_keys=True))
         return
     controls, rows = load_controls(), []
-    for day, day_group in groupby(decided_ipl(games), key=lambda g: g["date"][:10]):
+    for _, day_group in groupby(decided_ipl(games), key=lambda g: g["date"][:10]):
         test_games = list(day_group)
         cutoff = min(g["date"] for g in test_games)
         history = [g for g in games if g["end"] < cutoff]

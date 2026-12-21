@@ -1,9 +1,10 @@
-import argparse, glob, hashlib, json, math, os
+import argparse, glob, json, math, os
 from itertools import product
 from threadpoolctl import threadpool_limits
 from environment_data import games
 from environment_state import forecast, snapshots
 from environment_fit import evaluate
+from study_io import sha256
 
 CUTS = (3, 6, 10, 15, 20)
 TARGETS = ("runs", "boundaries", "wickets")
@@ -81,14 +82,6 @@ def build_metrics(records):
     return out
 
 
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
 def manifest():
     root = os.path.dirname(os.path.abspath(__file__))
     names = sorted(glob.glob(os.path.join(root, "environment*.py")))
@@ -96,6 +89,7 @@ def manifest():
         os.path.join(root, p)
         for p in (
             "cricket.py",
+            "study_io.py",
             "resource_value.py",
             "progression_data.py",
             "progression_fit.py",

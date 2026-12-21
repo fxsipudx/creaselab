@@ -70,7 +70,7 @@ def joined():
     stations = reports()
     result = {}
     excluded = {}
-    for year, items in seasons():
+    for _, items in seasons():
         for mid, info in items.items():
             if len(events[mid]) != 1:
                 excluded[mid] = "missing or conflicting schedule"

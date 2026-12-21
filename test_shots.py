@@ -76,7 +76,7 @@ class TestHistorical(unittest.TestCase):
         m = match("m", ["2020-01-01"])
         rows = list(historical([m], {("m", 1, 1, 1): lab()}))
         self.assertEqual(len(rows), 1)
-        mid, day, bat, bowl, through, vec, n = rows[0]
+        mid, day, bat, bowl, _, vec, n = rows[0]
         self.assertEqual((mid, str(day), bat, bowl), ("m", "2020-01-01", "a", "b"))
         self.assertEqual(vec.shape, (48,))
         self.assertEqual(n, 0)

@@ -25,7 +25,7 @@ def mean_nll(probs, truth):
 
 def main():
     matches = load("ipl_json.zip")
-    rows, A, B, C, y = build(matches, load_labels(matches))
+    rows, _, B, _, _ = build(matches, load_labels(matches))
     p = predict_types(rows)
     q = adapt(rows, p)
     years = np.array([int(r["year"]) for r in rows])

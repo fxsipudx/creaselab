@@ -47,7 +47,7 @@ def main():
         for mid, m in load("ipl_json.zip")
         if m["info"]["dates"][0][:4] <= "2024"
     ]
-    rows, X, n = build(matches, load_labels(matches))
+    rows, X, _ = build(matches, load_labels(matches))
     years = np.array([int(r["date"][:4]) for r in rows])
     y = np.array([int(r["y"]) for r in rows])
     C = np.column_stack((design(rows)["history"], X[:, :29]))

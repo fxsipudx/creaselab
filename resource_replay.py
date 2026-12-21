@@ -34,7 +34,7 @@ def replay(matches, target=None):
             for key in MODES:
                 ratings[key].update(m, f, winner, prices=scheduled[key])
             resource.update(tr)
-            for b, w, legal, out, runs in tr:
+            for b, w, legal, _, _ in tr:
                 counts[b - legal, w] += 1
             innings += bool(complete(tr))
 

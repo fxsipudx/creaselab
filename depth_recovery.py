@@ -11,7 +11,7 @@ from depth_features import MODELS
 
 def main():
     rows, _ = build(load("ipl_json.zip"))
-    X, names, y, years = matrices(rows)
+    X, names, _, years = matrices(rows)
     train = years < 2023
     d = np.asarray(X[:, names == "D"].sum(axis=1)).ravel()
     z = np.clip((d - d[train].mean()) / d[train].std(), -2, 2)

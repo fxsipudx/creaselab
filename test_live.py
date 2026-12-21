@@ -1,7 +1,7 @@
 import unittest
 from copy import deepcopy
 import numpy as np
-from live_types import predict_types, adapt, encode, LEVELS
+from live_types import predict_types, adapt, LEVELS
 from live_data import history_features
 from live_context_check import context
 
