@@ -106,7 +106,7 @@ def batting(h, s, waiting, slot):
     return avg[:2], avg[2:6], avg[6:]
 
 
-def snapshot(mid, h, s, waiting, slot, field, outcome):
+def snapshot(mid, h, s, waiting, slot, field, outcome, bowling_features=bowling):
     par, venue, era = h.env
     resource = h.table[6 * (20 - s.n), s.w] * par / h.table[120, 0]
     base = [
@@ -123,13 +123,13 @@ def snapshot(mid, h, s, waiting, slot, field, outcome):
         len(s.pair) == 1,
         *(s.n == k for k in range(6, 16)),
     ]
-    blocks = (base, *batting(h, s, waiting, slot), bowling(h, s, field))
+    blocks = (base, *batting(h, s, waiting, slot), bowling_features(h, s, field))
     return Snapshot(
         mid, h.year, s.n, s.score, s.w, tuple(s.pair), resource, blocks, outcome
     )
 
 
-def checkpoints(mid, m, h, total, skips):
+def checkpoints(mid, m, h, total, skips, bowling_features=bowling):
     ids = m["info"]["registry"]["people"]
     inn = m["innings"][0]
     batting_team = team(inn["team"])
@@ -175,7 +175,14 @@ def checkpoints(mid, m, h, total, skips):
 
         def make(state):
             return snapshot(
-                mid, h, state, waiting, len(seen) + 1, field, total - s.score
+                mid,
+                h,
+                state,
+                waiting,
+                len(seen) + 1,
+                field,
+                total - s.score,
+                bowling_features,
             )
 
         row = make(s)
@@ -192,7 +199,7 @@ def checkpoints(mid, m, h, total, skips):
         yield row, scenarios
 
 
-def collect(matches):
+def collect(matches, bowling_features=bowling):
     h = ParHistory(matches)
     skips = Counter()
     rows = []
@@ -204,7 +211,9 @@ def collect(matches):
         events = transitions(m)
         if not events or m["innings"][0].get("penalty_runs"):
             continue
-        for row, alts in checkpoints(mid, m, h, sum(e[-1] for e in events), skips):
+        for row, alts in checkpoints(
+            mid, m, h, sum(e[-1] for e in events), skips, bowling_features
+        ):
             rows.append(row)
             if alts:
                 names = {v: k for k, v in m["info"]["registry"]["people"].items()}
