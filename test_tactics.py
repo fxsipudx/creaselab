@@ -45,11 +45,15 @@ class TacticalTest(unittest.TestCase):
         chase = game["innings"][0]
         chase["overs"] = (chase["overs"] * 2)[:11]
         chase["overs"] = [dict(o, over=i) for i, o in enumerate(chase["overs"])]
-        chase.update(target=dict(overs=20, runs=120))
+        chase.update(team="Heat", target=dict(overs=20, runs=120))
         game["innings"] = [{}, chase]
-        self.assertEqual(example(data, game), ("unknown", (6, False, True)))
+        self.assertEqual(example(data, game), ("unknown", (6, False, True, None)))
         chase["powerplays"] = [{"type": "batting", "from": 10.1}]
         self.assertEqual(example(data, game)[0], "start_now")
+        game["info"]["outcome"] = dict(result="tie", eliminator="Heat")
+        self.assertEqual(example(data, game)[1], (6, False, True, True))
+        game["info"]["outcome"] = dict(winner="Stars")
+        self.assertEqual(example(data, game)[1], (6, False, True, False))
         for change in [
             dict(date="2026-12-20"),
             dict(league="ipl"),
@@ -60,11 +64,19 @@ class TacticalTest(unittest.TestCase):
         chase["overs"][-1]["deliveries"] = chase["overs"][-1]["deliveries"][:1]
         self.assertIsNone(example(data, game))
         chase["target"]["runs"] = 61
-        self.assertEqual(example(dict(data, target=61), game)[1], (1, False, True))
+        game["info"]["outcome"] = dict(winner="Heat")
+        self.assertEqual(
+            example(dict(data, target=61), game)[1], (1, False, True, True)
+        )
 
     def test_joint_outcomes_and_empty_sample(self):
         self.assertIsNone(summarize([])["any_dismissal"]["fraction"])
-        result = summarize([(7, True, True), (8, False, True), (3, True, False)])
+        result = summarize(
+            [(7, True, True, None), (8, False, True, False), (3, True, False, True)]
+        )
+        self.assertEqual(result["eventual_chase_won"]["matches"], 2)
+        self.assertEqual(result["eventual_chase_won"]["fraction"], 0.5)
+        self.assertEqual(result["unresolved"], 1)
         self.assertEqual(result["batting_met_pace_no_loss"]["count"], 1)
         self.assertEqual(result["bowling_held_below_pace"]["count"], 1)
         self.assertEqual(result["any_dismissal"]["count"], 2)

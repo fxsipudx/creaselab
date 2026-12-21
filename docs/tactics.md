@@ -60,7 +60,15 @@ approximate per-match sampling intervals, not uncertainty on causal
 advantages. Zero support gives null, never zero probability. BBL Surge
 splits use recorded batting powerplays; missing annotations are unknown.
 For an unused Surge compare observed calls now and deferrals separately;
-no assumption that the batting side selected timing at random.
+no assumption that the batting side selected timing at random. `not_started`
+means a **later start was recorded**, not every deferral. Early finishes
+may never record a Surge. `excluded_unknown_surge` shows outcomes omitted
+by a known-status filter; do not assign them to either action.
+
+Compare next-over pace with `eventual_chase_won` for the same sample.
+The latter counts official chasing-team wins, including Super Over winners,
+among resolved matches only. Unresolved results still inform over statistics.
+Neither horizon identifies the effect of changing Surge timing.
 
 The engine does not rank strokes, field placements or bowling changes by
 win gain. Without an archive the Python planning API returns no historical

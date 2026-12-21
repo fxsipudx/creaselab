@@ -107,17 +107,24 @@ def example(data, match):
             group = "start_now"
         else:
             group = "second_surge_over" if starts[0] == n - 1 else "used"
-    return group, (runs, falls > 0, met)
+    # Settlement is a label only, never a matching variable.
+    outcome = info["outcome"]
+    winner = outcome.get("winner") or outcome.get("eliminator")
+    won = winner == chase["team"] if winner else None
+    return group, (runs, falls > 0, met, won)
 
 
 def summarize(rows):
+    settled = [won for _, _, _, won in rows if won is not None]
     return dict(
         matches=len(rows),
-        median_runs=statistics.median(r for r, _, _ in rows) if rows else None,
-        batting_met_pace=rate([met for _, _, met in rows]),
-        batting_met_pace_no_loss=rate([met and not w for _, w, met in rows]),
-        bowling_held_below_pace=rate([not met for _, _, met in rows]),
-        any_dismissal=rate([w for _, w, _ in rows]),
+        median_runs=statistics.median(r for r, _, _, _ in rows) if rows else None,
+        batting_met_pace=rate([met for _, _, met, _ in rows]),
+        batting_met_pace_no_loss=rate([met and not w for _, w, met, _ in rows]),
+        bowling_held_below_pace=rate([not met for _, _, met, _ in rows]),
+        any_dismissal=rate([w for _, w, _, _ in rows]),
+        eventual_chase_won=rate(settled),
+        unresolved=len(rows) - len(settled),
     )
 
 
@@ -136,6 +143,7 @@ def evidence(data, archive):
                 group, values = row
                 groups[group].append(values)
     surge = data["surge"]
+    unknown = groups.get("unknown", [])
     if data["league"] == "bbl" and data["completed"] >= 10:
         n = data["completed"]
         if surge == "unused":
@@ -157,5 +165,8 @@ def evidence(data, archive):
         matching="Same over, +/-1 wicket and +/-1 required run per over; each chase uses its own pace.",
         overall=summarize(rows),
         by_surge={k: summarize(v) for k, v in groups.items() if k != "all"},
+        excluded_unknown_surge=summarize(unknown)
+        if unknown and "unknown" not in groups
+        else None,
         conclusion="Observed outcomes only. No causal tactic ranking.",
     )
