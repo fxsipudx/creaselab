@@ -3,6 +3,7 @@
 import argparse
 import io
 import json
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -21,10 +22,16 @@ from scoreboard_artifact import (
 )
 
 
-def compile_year(matches, league, year, archive_hash):
+def compile_year(matches, league, year, archive_hash, *, allow_year_gap=False):
     if (LEAGUES, POINTS) != (scoreboard.LEAGUES, scoreboard.POINTS):
         raise ValueError("Runtime schema drift")
     _, history, table, through = scoreboard.replay(matches, start=year, until=year)
+    if not through or (
+        not allow_year_gap and date.fromisoformat(through).year != year - 1
+    ):
+        raise ValueError(
+            f"{league} {year}: expected prior-year data, through={through}"
+        )
     scaler, logit = scoreboard.model(history)
     if logit.classes_.tolist() != [0, 1]:
         raise ValueError("Unexpected class order")
@@ -49,7 +56,7 @@ def compile_year(matches, league, year, archive_hash):
     )
 
 
-def build(league, year, out, verify=False):
+def build(league, year, out, verify=False, *, allow_year_gap=False):
     raw = Path(league + "_json.zip").read_bytes()
     matches = cricket.load(io.BytesIO(raw))
     archive_hash = sha(raw)
@@ -66,7 +73,13 @@ def build(league, year, out, verify=False):
     else:
         references[year] = []
     for season, batch in references.items():
-        data = compile_year(matches, league, season, archive_hash)
+        data = compile_year(
+            matches,
+            league,
+            season,
+            archive_hash,
+            allow_year_gap=verify or allow_year_gap,
+        )
         digest = sha(data)
         path = out / f"{league}-{season}.json"
         with path.open("xb") as f:
@@ -84,24 +97,45 @@ def build(league, year, out, verify=False):
         if worst > 1e-15:
             raise ValueError(f"Parity failed: {league} {season}: {worst}")
         print(path, digest, len(batch), worst, flush=True)
-        yield path.name, dict(sha256=digest, checkpoints=len(batch), max_error=worst)
+        yield path.name, dict(
+            sha256=digest,
+            checkpoints=len(batch),
+            max_error=worst,
+            through=artifact.through,
+            year_gap=date.fromisoformat(artifact.through).year != season - 1,
+        )
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--league", choices=LEAGUES)
+    p.add_argument(
+        "--allow-year-gap",
+        action="store_true",
+        help="Allow a reviewed missing prior calendar year for one league",
+    )
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--year", type=int)
     mode.add_argument("--verify-history", action="store_true")
     args = p.parse_args()
+    if args.allow_year_gap and (not args.league or args.verify_history):
+        p.error("--allow-year-gap requires --league and --year")
     if args.year is not None and not 1 <= args.year <= 9999:
         p.error("Invalid year")
     args.out.mkdir(parents=True, exist_ok=False)
     report = {}
     with threadpool_limits(1):
         for league in [args.league] if args.league else LEAGUES:
-            report.update(build(league, args.year, args.out, args.verify_history))
+            report.update(
+                build(
+                    league,
+                    args.year,
+                    args.out,
+                    args.verify_history,
+                    allow_year_gap=args.allow_year_gap,
+                )
+            )
     (args.out / "manifest.json").write_bytes(canonical(report))
 
 

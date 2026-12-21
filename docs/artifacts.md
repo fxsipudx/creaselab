@@ -4,6 +4,10 @@ This is an opt-in execution path, not a new forecast or a change to the
 [prospective protocol](../INPLAY.md). Pre-match trees still need a dated
 ratings replay. The annual key is the competition plus the scheduled
 start's UTC calendar year, not the tournament season or issue date.
+Before issuing around New Year, compare the venue's scheduled local date
+with UTC. If years differ, flag a cutoff mismatch and withhold the pilot
+comparison rather than silently switching artifacts. Melbourne Jan 1 at
+18:15 AEDT is Jan 1 07:15 UTC; 09:00 AEDT is Dec 31 22:00 UTC.
 
 ## Offline build
 
@@ -17,8 +21,13 @@ python compile_scoreboard.py --league ipl --year 2026 --out artifact-build-resul
 Omit `--league` for all five. The compiler replays only prior calendar
 years for fitting. The archive hash covers the **entire** ZIP snapshot,
 including any later records; `through` records the actual history cutoff.
-Check archive completeness separately before approving any season. The
-compiler cannot know whether an archive is stale. An explicit year build
+An explicit build now requires a prior-year `through` by default. Only
+use `--allow-year-gap` with an explicit `--league` and `--year` after
+reviewing an actual gap. Historical verification allows gaps to reproduce
+the saved panel. Check `through` and `year_gap` in the manifest, plus the
+last expected fixtures: the guard cannot detect a partial year. Check
+existing pins too; the build guard does not revoke them. Finish runtime
+changes before pinning a release. An explicit year build
 reports zero parity observations, not a successful historical validation.
 
 For validation use all five ZIPs and the original `scoreboard-results`

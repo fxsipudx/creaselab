@@ -10,6 +10,7 @@ using models fitted on earlier seasons. Live inputs are manual.
 | Forecast a fixture | [Setup and example](#try-a-forecast) |
 | Replay or log a forecast | [Frozen v1 protocol](INPLAY.md) |
 | Compile and verify annual in-play forecasts | [Scoreboard artifacts](docs/artifacts.md) |
+| Pair a checkpoint with a binary exchange book | [Manual benchmark pilot](docs/benchmark-pilot.md) |
 | Inspect experimental ball-by-ball curves | [Curve CLI and limitations](SCOREBOARD_V2.md) |
 | Find a study or rerun it | [Research index](RESEARCH.md) and [reproduction guide](REPRODUCE.md) |
 

@@ -43,6 +43,13 @@ class ArtifactTest(unittest.TestCase):
             ),
         )
 
+    def test_missing_prior_year_requires_explicit_override(self):
+        prior = self.matches[:-1]
+        with self.assertRaisesRegex(ValueError, "expected prior-year"):
+            compile_year(prior, "sma", self.year + 1, "a" * 64)
+        raw = compile_year(prior, "sma", self.year + 1, "a" * 64, allow_year_gap=True)
+        self.assertEqual(json.loads(raw)["through"], f"{self.year-1}-01-01")
+
     def test_prior_only_and_reduced_limits(self):
         self.assertEqual(
             self.data, compile_year(self.matches[:-1], "ipl", self.year, "a" * 64)
