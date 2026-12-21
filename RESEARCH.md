@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Can we predict later bowling assignments?](docs/research/deployment.md) | Behavioral deployment beat role-only by .01360 Brier on 15,257 later slots. Test remaining-run value separately; no tactical ranking. |
 | [Do legal rotations improve remaining-run forecasts?](docs/research/feasible-reserve.md) | No demonstrated gain over nominal quota (MSE +.186, 95% interval -.144 to +.519). Use rotation constraints for feasibility, not run prices. |
 | [Does calibrating independent dismissal odds help?](docs/research/nested-hazard.md) | HK improved two-over 2+ loss vs K under both weightings but passed only 4/8 primary checks. Retrospective branch closed without promotion. |
 | [IPL catch handoff and separate dismissal risk](docs/research/strike-hazard.md) | Pre-2022 entrant share moved from 86.47% to 60.12% vs 60.25% observed. Catch Brier did not beat a coin flip. Separate hazard failed advancement. |

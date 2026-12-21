@@ -129,15 +129,16 @@ def snapshot(mid, h, s, waiting, slot, field, outcome, bowling_features=bowling)
     )
 
 
-def checkpoints(mid, m, h, total, skips, bowling_features=bowling):
+def active_prefixes(m, xi, skips, through=15):
+    """Mutable prefix and active pools, consumed before advancing the iterator."""
     ids = m["info"]["registry"]["people"]
     inn = m["innings"][0]
     batting_team = team(inn["team"])
-    active = {t: set(xi) for t, xi in h.xi.items()}
+    active = {t: set(players) for t, players in xi.items()}
     field = next(xi for t, xi in active.items() if t != batting_team)
     seen = set()
     s = Prefix(None)
-    for o in inn["overs"][:15]:
+    for o in inn["overs"][:through]:
         if o["over"] != s.n:
             skips["numbering"] += 1
             break
@@ -173,13 +174,19 @@ def checkpoints(mid, m, h, total, skips, bowling_features=bowling):
             skips["ambiguous vacancy"] += 1
             break
 
+        yield s, waiting, len(seen) + 1, field
+
+
+def checkpoints(mid, m, h, total, skips, bowling_features=bowling):
+    for s, waiting, slot, field in active_prefixes(m, h.xi, skips):
+
         def make(state):
             return snapshot(
                 mid,
                 h,
                 state,
                 waiting,
-                len(seen) + 1,
+                slot,
                 field,
                 total - s.score,
                 bowling_features,
