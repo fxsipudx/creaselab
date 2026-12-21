@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Do outcome components of 60 attempts forecast later matches?](docs/research/bowling-components.md) | Component weights beat intercepts and runs-wickets but not one common weight: C-S -.00043 [-.00095,+.00006] on 34,978 attempts. Gate failed; no adoption. |
 | [How repeatable is early bowling performance?](docs/research/bowling-repeatability.md) | First 60 vs next 60: run r=.232, wicket r near zero on 467 complete records. Learned weighting beat role but not fixed shrinkage. |
 | [Should external bowling rates transfer differently by league?](docs/research/league-bridge.md) | Separate slopes worsened early IPL MSE vs one shared slope (+.00307 across 136 covered entrants) and next-over MSE (+.0310). No new prior. |
 | [Does preserving death-over order help?](docs/research/death-order.md) | No supported MSE gain for predicted slots or connected order. Connected ordered vs mean -.256 [-.644,+.132]. |
