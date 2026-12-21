@@ -31,4 +31,4 @@ jobs:
             test_player_persistence test_opportunity test_bowling_projection test_component_ability \
             test_ability_ablation test_contribution test_dispersion test_wicket_feedback test_artifact \
             test_benchmark_sidecar test_receipts test_tactics test_tactical_artifact test_captain_context \
-            test_over_scenarios test_state_response
+            test_over_scenarios test_state_response test_over_kernel
