@@ -1,0 +1,12 @@
+{
+  "league": "ipl", "date": "2018-05-27", "limit": 120, "completed": 9,
+  "eligible": ["DL Chahar", "L Ngidi", "SN Thakur", "KV Sharma", "DJ Bravo", "RA Jadeja"],
+  "strike": ["DJ Bravo", "L Ngidi"],
+  "overs": [
+    ["DL Chahar"], ["L Ngidi"], ["DL Chahar"], ["L Ngidi"], ["DL Chahar"],
+    ["SN Thakur"], ["KV Sharma"], ["DJ Bravo"], ["RA Jadeja"]
+  ],
+  "reserve": {
+    "16": "DJ Bravo", "17": "L Ngidi", "18": "DJ Bravo", "19": "L Ngidi", "20": "DJ Bravo"
+  }
+}

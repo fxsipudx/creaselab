@@ -13,7 +13,7 @@ from threadpoolctl import threadpool_limits
 from cricket import load
 from over_data import charge, phase
 from replay_clock import chronological
-from tactical_rotation import plans
+from tactical_rotation import allocations
 from tactical_rules import profile
 from tactical_stats import lost
 from verify_tactics import identified
@@ -310,9 +310,10 @@ def compare(data, matches, draws=300, *, adjusted=False, strike=False):
         & (set(data.get("cannot_bowl", [])) | set(state.faced) | set(state.pair))
     ):
         raise ValueError("Check operator-confirmed eligible bowlers")
-    legal = plans(
-        {p: state.used[p] for p in eligible}, state.last, set(), state.n, set()
+    allocation = allocations(
+        {p: state.used[p] for p in eligible}, state.last, state.n, set()
     )
+    legal = allocation["feasible_next"]
     if not legal:
         raise ValueError("No quota-feasible rotation")
     report = dict(
@@ -328,6 +329,7 @@ def compare(data, matches, draws=300, *, adjusted=False, strike=False):
         faced={a: state.faced[a] for a in state.pair},
         target=target,
         blocked_last=sorted(state.last),
+        allocation=allocation,
         scenarios={},
         fit_interval="95% match-refit interval for fitted mean; not a range for the actual next over.",
         direct_history_used=False,

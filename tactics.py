@@ -9,7 +9,7 @@ from pathlib import Path
 
 from scoreboard_artifact import load_artifact
 from tactical_artifact import evidence_from, load_bundle, probabilities
-from tactical_rotation import plans, priority
+from tactical_rotation import allocations, bowling_state, plans, priority
 from tactical_rules import profile
 from tactical_stats import evidence
 
@@ -75,42 +75,7 @@ def advise(data, model, archive=None, *, bundle=None):
         or not 0 <= score < target
     ):
         raise ValueError("Need an active full-length chase after overs 6-19")
-    overs = data["overs"]
-    if not isinstance(overs, list) or len(overs) != n:
-        raise ValueError("Supply observed bowlers for every completed over")
-    if any(
-        not isinstance(data.get(k, []), list)
-        for k in ("eligible", "strike", "cannot_bowl")
-    ):
-        raise ValueError("Player groups must be arrays")
-    used = {p: 0 for p in data["eligible"]}
-    strike = set(data["strike"])
-    if (
-        not strike <= used.keys()
-        or not 1 <= len(used) <= 11
-        or len(used) != len(data["eligible"])
-        or set(data.get("cannot_bowl", [])).intersection(used)
-        or any(not isinstance(p, str) or not p.strip() for p in used)
-    ):
-        raise ValueError("Check eligible and strike player IDs")
-    last = set()
-    counts = {}
-    for group in overs:
-        if (
-            not isinstance(group, list)
-            or not group
-            or last.intersection(group)
-            or any(not isinstance(pid, str) or not pid.strip() for pid in group)
-            or set(data.get("cannot_bowl", [])).intersection(group)
-        ):
-            raise ValueError("Invalid or consecutive over assignment")
-        last = set(group)
-        for pid in last:
-            counts[pid] = counts.get(pid, 0) + 1
-            if counts[pid] > 4:
-                raise ValueError("Quota exceeded")
-            if pid in used:
-                used[pid] += 1
+    used, last, strike = bowling_state(data)
     restriction = data["penalty_outside"]
     scenarios = {}
     for key, surge in rules.windows(n, data["surge"], restriction).items():
@@ -140,6 +105,7 @@ def advise(data, model, archive=None, *, bundle=None):
         after_six_singles=max(0, need - 6),
     )
     bowling = dict(
+        allocation=allocations(used, last, n, strike),
         remaining={p: 4 - v for p, v in used.items()},
         blocked_last=sorted(last),
         max_runs_below_pace=pace - 1,

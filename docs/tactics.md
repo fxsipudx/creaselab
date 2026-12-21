@@ -15,6 +15,7 @@ the supported season and from the annual scoreboard artifact year.
 | League | Window (inclusive) | Opening overs | Evidence since |
 | --- | --- | ---: | --- |
 | `ipl` IPL 2026 | 2026-03-28 to 2026-05-31 | 6 | 2023-03-31 |
+| `ipl` IPL 2018 replay | 2018-04-07 to 2018-05-27 | 6 | 2008-04-18 |
 | `bbl` BBL 16 | 2026-12-12 to 2027-01-26 | 4 | 2020-12-10 |
 | `psl` PSL 11 | 2026-03-26 to 2026-05-03 | 6 | 2023-02-13 |
 | `cpl` CPL 2026 | 2026-08-07 to 2026-09-20 | 6 | 2025-08-14 |
@@ -74,6 +75,55 @@ unknown. Assume it persists until updated. Check current regulations
 and signals; no timer or weather is simulated. See Cricket Australia on
 [BBL 16 roles and Surge](https://www.cricket.com.au/news/4588261) and
 [over-rate restrictions](https://www.cricket.com.au/news/4568917).
+
+## Bowling resources in either innings
+
+At an active break after 6-19 completed overs, run the quota check
+without a model, forecast, or archive:
+
+```sh
+python -S bowling_allocation.py docs/research/ipl-2018-allocation.json
+```
+
+Use `league`, `date`, `limit`, `completed`, `overs`, `eligible` and
+optional `strike` and `cannot_bowl` as above. `reserve` optionally fixes
+one or more **later** overs 16-20 to named bowlers. Omit it to see
+unconstrained options. This standalone calculation assumes the innings
+is active and lasts the full 20 overs, with the same eligible pool and
+one bowler per future over. It does not simulate a chase, interruption,
+injury, substitution or change of fielding restrictions.
+
+`choices` includes each currently legal starter. Zero completions means
+the choice strands the rotation or violates the requested finish.
+`feasible_next` retains only starters with a full witness `sequence`
+beginning at the next over. `death_options_after` lists each bowler's
+possible exact sets of remaining death overs *after* that choice;
+`[[]]` means no further death over is possible. The analogous `strike`
+tier sets refer to the supplied group collectively. Individual options
+are not necessarily compatible: use `reserve` to check them together.
+The chase planner exposes unrestricted counts in `bowling.allocation`;
+the conditional over report exposes them in `allocation` without tiers.
+
+### SRH 70/2 after nine overs against CSK, IPL final 2018
+
+The [input](research/ipl-2018-allocation.json) uses only the first nine
+overs of Cricsheet match 1136620, restricting the assumed pool to the
+six bowlers already seen. Jadeja bowled the ninth and cannot start the
+tenth. The proposed Bravo/Ngidi alternating finish is hypothetical.
+
+| Over 10 | Quota left after | All legal completions | Bravo 16/18/20, Ngidi 17/19 |
+| --- | ---: | ---: | ---: |
+| Bravo | 2 | 1,918,284 | 0 |
+| Chahar | 0 | 629,904 | 48 |
+| Karn Sharma | 2 | 1,918,284 | 144 |
+| Ngidi | 1 | 1,289,088 | 0 |
+| Thakur | 2 | 1,918,284 | 144 |
+
+The engine counts each named sequence once. It groups equivalent
+remaining quotas, last-over blocks, tracked membership and reserved
+slots, multiplying each continuation by its number of interchangeable
+choices. The counts describe flexibility, not captain probabilities,
+expected runs or action quality. More sequences need not be better.
 
 ## Historical evidence
 
