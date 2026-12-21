@@ -34,21 +34,26 @@ def project(shares, budget):
         or (b > LENGTHS).any()
     ):
         raise ValueError("Need positive starter shares and full-phase budgets")
-    raw = p * b[:, None]
-    quota = np.ones(11)
+    return bounded_counts(p * b[:, None], b, np.full(11, 24.0), CAP)
+
+
+def bounded_counts(raw, b, limits, caps):
+    """Project the positive-quota columns of the remaining phase matrix."""
+    quota = np.ones(len(limits))
     phase_cap = np.ones_like(raw)
     # Recompute each multiplier without its own previous value. Simple
     # clipping would not let a previously binding constraint become slack.
     for _ in range(10000):
         scale = b / (raw * quota * phase_cap).sum(axis=1)
         scaled = raw * scale[:, None]
-        quota = np.minimum(1.0, 24 / (scaled * phase_cap).sum(axis=0))
-        phase_cap = np.minimum(1.0, CAP / (scaled * quota))
+        quota = np.minimum(1.0, limits / (scaled * phase_cap).sum(axis=0))
+        phase_cap = np.minimum(1.0, caps / (scaled * quota))
         counts = scaled * quota * phase_cap
         if (
             np.max(abs(counts.sum(axis=1) - b)) < 1e-10
-            and np.max(abs(counts.sum(axis=0)[quota < 1] - 24), initial=0.0) < 1e-10
-            and counts.sum(axis=0).max() <= 24 + 1e-10
+            and np.max(abs((counts.sum(axis=0) - limits)[quota < 1]), initial=0.0)
+            < 1e-10
+            and (counts.sum(axis=0) <= limits + 1e-10).all()
         ):
             return counts
     raise RuntimeError("KL projection did not converge")

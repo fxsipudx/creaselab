@@ -28,12 +28,17 @@ def design(rows):
     }
 
 
-def probabilities(x, train, test, y):
+def fitted(x, train, y):
     scaler = StandardScaler().fit(x[train])
     clf = LogisticRegression(
         C=0.01, max_iter=300, solver="lbfgs", multi_class="multinomial"
     )
     clf.fit(scaler.transform(x[train]), y[train])
+    return scaler, clf
+
+
+def probabilities(x, train, test, y):
+    scaler, clf = fitted(x, train, y)
     p = np.zeros((len(test), 6), dtype=np.float64)
     p[:, clf.classes_] = clf.predict_proba(scaler.transform(x[test]))
     return p

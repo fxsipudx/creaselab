@@ -152,7 +152,7 @@ class Components:
                 cell[2] += residual[role] ** 2
 
 
-def panel(matches):
+def panel(matches, *, snapshot=None):
     scalar, components = cricket.Ratings(), Components()
     pars = dict(levels(matches))
     pending = []
@@ -170,6 +170,8 @@ def panel(matches):
             components.release(finished, updates)
         if year not in strengths:
             strengths[year] = components.strengths()
+        if snapshot is not None:
+            snapshot(mid, day, scalar, components)
         vectors, updates = components.prepare(m, strengths[year])
         pending.append((end, m, updates))
         if not vectors:

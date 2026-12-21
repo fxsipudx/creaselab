@@ -118,7 +118,7 @@ def inputs(f, history):
             yield inn, role, xi, *design(work)
 
 
-def panel(*, include_unreached=False):
+def panel(*, include_unreached=False, forecast_only=()):
     """Keep zero-weight future phases when a joint forecast needs all three."""
     history = History()
     for kind, (_, mid, league, m) in events():
@@ -131,6 +131,25 @@ def panel(*, include_unreached=False):
         if not any(
             info["outcome"].get(k) for k in ("winner", "eliminator", "bowl_out")
         ):
+            # Include requested void fixtures for inference, never for fitting.
+            if mid in forecast_only:
+                for inn, role, xi, prior, x in planned:
+                    for stage in range(3):
+                        yield dict(
+                            id=mid,
+                            date=f["date"],
+                            through=history.through,
+                            inn=inn,
+                            role=role,
+                            stage=stage,
+                            xi=xi,
+                            n=0,
+                            full=False,
+                            actual=np.zeros(11),
+                            prior=prior[stage],
+                            x=x[stage],
+                            weight=0.0,
+                        )
             continue
         if team(m["innings"][0]["team"]) != batting_first(f):
             raise ValueError(f"Toss and innings disagree for {mid}")
