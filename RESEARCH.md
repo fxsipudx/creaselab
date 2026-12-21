@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Can we preserve chase forecasts while correcting first innings?](docs/research/innings-split.md) | All 5,361 chases unchanged. First-innings 15+ frequency closer, but both primary score gains inconclusive. |
 | [Can first-innings par close the IPL scoring gap?](docs/research/first-par.md) | Environment features closed 68% of the marginal 15+ gap, but neither primary score passed. The full refit hurt chases. |
 | [Do simulated delivery updates improve pre-over forecasts?](docs/research/dynamic-over.md) | IPL beat both comparators on CRPS and 15+ Brier, but overpredicted quiet overs. No other league passed. |
 | [Are deliveries within an over independent?](docs/research/over-dependence.md) | A shared scoring environment improved IPL distribution scores but overpredicted quiet overs. Updated state helped next-attempt forecasts. |
