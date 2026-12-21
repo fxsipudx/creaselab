@@ -59,7 +59,7 @@ def kernel(counts):
     )
 
 
-@njit
+@njit(nogil=True)
 def propagate(probs, events, weights, opening, need, left):
     """Actors 0/1 are the original pair, 2 is an exchangeable replacement.
 

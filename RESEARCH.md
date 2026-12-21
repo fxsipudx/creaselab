@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Are deliveries within an over independent?](docs/research/over-dependence.md) | A shared scoring environment improved IPL distribution scores but overpredicted quiet overs. Updated state helped next-attempt forecasts. |
 | [Can pressure improve next-over distributions?](docs/research/over-distribution.md) | IPL passed both scores. The model underpredicted 15+ overs in four leagues. Research only. |
 | [Do players respond differently to match state?](docs/research/state-response.md) | Richer shared state helped run forecasts. Individual state histories worsened pooled dismissal loss. No promotion. |
 | [Do phase and strike improve over scenarios?](docs/research/phase-strike.md) | Opening strike improved individual predictions; phase residuals worsened pooled team run MSE. No rotation valuation. |
