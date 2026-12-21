@@ -3,6 +3,7 @@
 import numpy as np
 from numba import njit
 
+from over_dependence import VALUE
 from over_kernel import MAX_ILLEGAL, update_law
 
 
@@ -32,8 +33,18 @@ def sample_event(u, law, free, table):
     return -1
 
 
+@njit(inline="always")
+def tilt(law, allowed, strength):
+    # update_law returns weights per class before allowed event splits.
+    mean = 0.0
+    for k in range(7):
+        mean += VALUE[k] * law[k] * allowed[k]
+    for k in range(7):
+        law[k] *= 1 + strength * (VALUE[k] - mean)
+
+
 @njit
-def play(u, base, slopes, table, balls, need, stop, left, a, b, fa, fb):
+def play(u, base, slopes, table, balls, need, stop, left, a, b, fa, fb, strength=0.0):
     """Actors 2+ are neutral, with individual faced counts at each end."""
     law = np.empty(7)
     r = w = legal = free = 0
@@ -42,6 +53,8 @@ def play(u, base, slopes, table, balls, need, stop, left, a, b, fa, fb):
         update_law(
             law, base[min(a, 2)], slopes, legal, r, w, need, balls, free, table[2]
         )
+        if strength:
+            tilt(law, table[2][free], strength)
         j = sample_event(u[i], law, free, table)
         e = table[0][j]
         illegal = e[3]
@@ -84,12 +97,24 @@ def choose(p, u):
 
 @njit(nogil=True)
 def simulate(
-    random, table, slopes, first, second, bat, bowl, faced_slope, selector, fixed, state
+    random,
+    table,
+    slopes,
+    first,
+    second,
+    bat,
+    bowl,
+    faced_slope,
+    selector,
+    fixed,
+    state,
+    environments=None,
 ):
     """B/C share opening proxies. D/E share surviving ends and exposures."""
     n, score, lost, need, opening, f0, f1 = state
     limit = 2 * (6 + MAX_ILLEGAL) * table[0][:, 1].max() + 1
-    hist = np.zeros((2, 4, limit, 11))
+    arms = 4 if environments is None else environments.shape[1] - 1
+    hist = np.zeros((2, arms, limit, 11))
     marginal = np.zeros((2, limit, 11))
     choices = np.zeros((2, 2, len(fixed)))
     base = np.empty((3, 7))
@@ -111,12 +136,13 @@ def simulate(
             1 - a,
             fa,
             fb,
+            0.0 if environments is None else environments[i, 0],
         )
         if r < 0:
             continue
         marginal[half, r, w] += 1
         if (need and r >= need) or w + lost == 10:
-            for arm in range(4):
+            for arm in range(arms):
                 hist[half, arm, r, w] += 1
             continue
         idx = context_index(a, b, fa, fb, vacant, r, w, score, lost, n + 1)
@@ -127,14 +153,15 @@ def simulate(
         reaction = choose(selector[idx], u[13])
         proxy = opening if opening >= 0 else int(u[14] < 0.5)
         remaining = max(0, need - r)
-        for arm in range(4):
-            connected = arm >= 2
+        for arm in range(arms):
+            model = arm if environments is None else 3
+            connected = model >= 2
             # Reindex the two surviving profiles as slots 0 and 1.
             x, y = (a, b) if connected else (0, 1)
             fx, fy = (fa, fb) if connected else (f0, f1)
-            p = reaction if arm == 3 else common
+            p = reaction if model == 3 else common
             for k in range(7):
-                intercept = second[w, r, k] if arm else second[0, -1, k]
+                intercept = second[w, r, k] if model else second[0, -1, k]
                 base[2, k] = intercept + bowl[p, k]
                 base[0, k] = base[2, k] + bat[x, k] + faced_slope[k] * np.log1p(fx)
                 base[1, k] = base[2, k] + bat[y, k] + faced_slope[k] * np.log1p(fy)
@@ -145,13 +172,14 @@ def simulate(
                 slopes,
                 table,
                 6 * (19 - n),
-                remaining if arm else need,
+                remaining if model else need,
                 remaining,
                 10 - lost - w,
                 on,
                 1 - on,
                 0,
                 0,
+                0.0 if environments is None else environments[i, arm + 1],
             )
             if dr >= 0:
                 hist[half, arm, r + dr, w + dw] += 1

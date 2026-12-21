@@ -18,7 +18,7 @@ import over_data
 from cricket import load
 from delivery_study import fitted
 from distribution_study import DistributionHistory
-from over_dependence import attempts
+from over_dependence import attempts, fit_strength
 from over_kernel import kernel, propagate
 from over_scenarios import Prefix, panel
 from over_study import fit_choice
@@ -28,11 +28,19 @@ from two_over_panel import label, window
 from verify_tactics import identified
 
 
-def fit_year(rows, decisions, year):
+def fit_year(rows, decisions, year, strengths=None):
     train = [r for r in rows if int(r[2][:4]) < year]
     table = event_table(*kernel(Counter(e for r in train for _, e in r[-1])))
-    x, y, path, _, _ = attempts(train)
-    scale, model = fitted(np.column_stack((x, path[:, :6])), slice(None), y)
+    x, y, path, offsets, _ = attempts(train)
+    design = np.column_stack((x, path[:, :6]))
+    scale, model = fitted(design, slice(None), y)
+    if strengths is not None:
+        q = (
+            model.predict_proba(scale.transform(design))
+            * table[2][path[:, 5].astype(int)]
+        )
+        q /= q.sum(axis=1, keepdims=True)
+        strengths[year] = fit_strength(q, y, offsets)
     coef = model.coef_.T / scale.scale_[:, None]
     intercept = model.intercept_ - scale.mean_ @ coef
     choices = [r for r in decisions if r[0] < year]
@@ -154,7 +162,7 @@ def compile_window(s, p, h, history, spells, live, fit):
     )
 
 
-def designs(matches, focus=False):
+def designs(matches, focus=False, strengths=None):
     h = DistributionHistory()
     rows = list(panel(matches, h, extension=h))
     decisions = list(captain.panel(matches, SimpleNamespace(hands={}, styles={})))
@@ -218,7 +226,7 @@ def designs(matches, focus=False):
                         pass
                     elif win.supported and 2018 <= year <= 2026:
                         if year not in year_fit:
-                            year_fit[year] = fit_year(rows, decisions, year)
+                            year_fit[year] = fit_year(rows, decisions, year, strengths)
                         alternatives = [p]
                         if final and not focus:
                             alternatives += [

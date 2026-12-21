@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Does the scoring environment persist across overs?](docs/research/two-over-persistence.md) | Sharing the tilt improved 25+ Brier versus independent tilts, but worsened CRPS versus the connected control. No adoption. |
 | [Does connecting two overs improve forecasts?](docs/research/two-over.md) | IPL: better run CRPS against both controls, but only three of six gates passed. Better starter selection did not reliably improve runs. Research only. |
 | [Can waiting batters improve remaining-run forecasts?](docs/research/remaining-depth.md) | No clear improvement across 5,910 IPL checkpoints. The final replay cannot distinguish the two batters' wicket costs. |
 | [Can we preserve chase forecasts while correcting first innings?](docs/research/innings-split.md) | All 5,361 chases unchanged. First-innings 15+ frequency closer, but both primary score gains inconclusive. |
