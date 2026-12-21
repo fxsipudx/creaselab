@@ -13,7 +13,7 @@ from threadpoolctl import threadpool_limits
 from captain_context import bootstrap
 from cricket import load
 from delivery_study import fitted
-from distribution_study import DistributionHistory
+from distribution_study import DistributionHistory, run_crps
 from over_kernel import kernel, propagate
 from over_scenarios import panel
 from scoreboard import LEAGUES
@@ -114,8 +114,7 @@ def forecast(p, a, events, weights, opening, need, left):
 
 def scores(joint, runs, wicket):
     pmf = joint.sum(axis=2)
-    crps = ((pmf.cumsum(axis=1) - (np.arange(pmf.shape[1]) >= runs)) ** 2).sum(axis=1)
-    crps += max(0, runs - pmf.shape[1] + 1)
+    crps = run_crps(pmf, runs)
     p = np.array(
         [
             pmf[:, 15:].sum(axis=1),

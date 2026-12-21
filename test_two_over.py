@@ -7,7 +7,7 @@ from scipy.special import softmax
 
 import captain_context
 import over_data
-from distribution_study import DistributionHistory
+from distribution_study import DistributionHistory, run_crps
 from over_scenarios import Prefix
 from test_dynamic_over import examples
 from test_over import delivery
@@ -37,6 +37,21 @@ def binary():
 
 
 class TwoOverTests(unittest.TestCase):
+    def test_crps_energy_identity_including_unseen_totals(self):
+        rng = np.random.default_rng(44)
+        for k in (1, 5, 41):
+            p = rng.dirichlet(np.ones(k), size=(2, 3))
+            x = np.arange(k)
+            distances = abs(x[:, None] - x)
+            dispersion = np.einsum("...i,ij,...j->...", p, distances, p)
+            for y in (0, k - 1, k, k + 9):
+                expected = p @ abs(x - y) - dispersion / 2
+                np.testing.assert_allclose(run_crps(p, y), expected, atol=1e-12, rtol=0)
+
+    def test_unbalanced_draws_cannot_overrun_second_half(self):
+        with self.assertRaises(ValueError):
+            simulate(np.zeros((3, 27)), *binary())
+
     def test_exact_selection_and_survival(self):
         args = binary()
         # A fair choice between dot and striker wicket. Over 2 is all

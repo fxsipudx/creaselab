@@ -87,3 +87,22 @@ metric order as the original report. Changes are full / half 1 / half 2
 in table contrast order. Calibration rows append observations and columns
 are 25+, 0-8, 2+ wickets. Simulated zeros retain the original log-score
 clipping; omitted paths are counted before normalizing.
+
+## Arithmetic audit before wicket diagnostics
+
+Checked the active one/two-over pipeline, not every retired experiment.
+For a PMF indexed 0 through K-1 the stored CDF includes threshold K-1;
+the missing CRPS contribution is max(0,y-K). The previous one-over
+scorers added one too many outside support and the two-over scorer
+omitted this extension. Shared `run_crps` now matches the independent
+energy identity E|X-y| - E|X-X'|/2 to 1e-12 in and out of support.
+IPL maxima (37 per archived over, 54 in the two-over panel) are within
+the arrays; no change to the reported IPL results. Guard the compiled
+two-half sampler against odd or malformed inputs before indexing.
+
+Independent event-CDF reconstruction from the pre-2018 IPL event splits
+checked 3,900 positive intervals, including free-hit and tilted laws.
+The 11,000 labels contained 1,992 high, 864 quiet and 1,358 multi-wicket
+windows, matching the recorded rates. Recomputed persistence contrasts
+from arm scores and checked gate decisions and bootstrap stratum sizes.
+This verifies arithmetic, not model calibration or historical metadata.

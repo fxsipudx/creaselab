@@ -87,6 +87,14 @@ def binary(p, y):
     return [p, float(y), (p - y) ** 2, -np.log(max(1e-15, p if y else 1 - p))]
 
 
+def run_crps(pmf, runs):
+    """Discrete CRPS for normalized run PMFs on 0,...,K-1."""
+    k = pmf.shape[-1]
+    errors = pmf.cumsum(axis=-1) - (np.arange(k) >= runs)
+    # The last stored CDF entry already covers threshold K-1.
+    return (errors**2).sum(axis=-1) + max(0, runs - k)
+
+
 def evaluate(r, p, events, weights):
     opening, need, left, n, observed = r[7:]
     started = time.perf_counter_ns()
@@ -97,9 +105,7 @@ def evaluate(r, p, events, weights):
     joint /= joint.sum()
     pmf = joint.sum(axis=1)
     runs, wicket = r[4][0]
-    crps = np.sum((np.cumsum(pmf) - (np.arange(len(pmf)) >= runs)) ** 2) + max(
-        0, runs - len(pmf) + 1
-    )
+    crps = run_crps(pmf, runs)
     ll = -np.mean([np.log(max(1e-15, p[actor, e[0]])) for actor, e in observed])
     tails = [
         binary(pmf[15:].sum(), runs >= 15),

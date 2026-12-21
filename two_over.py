@@ -17,7 +17,7 @@ import captain_context as captain
 import over_data
 from cricket import load
 from delivery_study import fitted
-from distribution_study import DistributionHistory
+from distribution_study import DistributionHistory, run_crps
 from over_dependence import attempts, fit_strength
 from over_kernel import kernel, propagate
 from over_scenarios import Prefix, panel
@@ -320,7 +320,7 @@ def direct(reference, features, shape):
 def metrics(joint, y):
     pmf = joint.sum(axis=-1)
     runs = np.arange(pmf.shape[-1])
-    crps = ((pmf.cumsum(axis=-1) - (runs >= y.runs)) ** 2).sum(axis=-1)
+    crps = run_crps(pmf, y.runs)
     high = pmf[..., 25:].sum(axis=-1)
     multi = joint[..., 2:].sum(axis=(-2, -1))
     multi_loss = -np.log(

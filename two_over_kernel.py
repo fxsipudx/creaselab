@@ -111,6 +111,12 @@ def simulate(
     environments=None,
 ):
     """B/C share opening proxies. D/E share surviving ends and exposures."""
+    if not len(random) or len(random) % 2 or random.shape[1] != 27:
+        raise ValueError("Need two equal nonempty halves of 27 draws per path")
+    if environments is not None and (
+        environments.shape[0] != len(random) or environments.shape[1] < 2
+    ):
+        raise ValueError("Need matching first and second environment draws")
     n, score, lost, need, opening, f0, f1 = state
     limit = 2 * (6 + MAX_ILLEGAL) * table[0][:, 1].max() + 1
     arms = 4 if environments is None else environments.shape[1] - 1
