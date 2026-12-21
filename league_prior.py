@@ -54,15 +54,7 @@ def design(matches, rows):
         day = info["dates"][0]
         requests[day].add(p)
         keys.append((day, p))
-    seen = set(by_id)
-    sources = []
-    for league in LEAGUES:
-        external = load(f"{league}_json.zip")
-        if not seen.isdisjoint(dict(external)):
-            raise ValueError("Overlapping archive")
-        seen.update(dict(external))
-        sources.append(histories(external, requests))
-    stats = np.array([[h[key] for h in sources] for key in keys])
+    stats = external_stats(by_id, requests, keys)
     counts = stats[:, :, :, 0].sum(axis=2)
     x = []
     for r, a in zip(rows, stats.sum(axis=1), strict=True):
@@ -77,6 +69,18 @@ def design(matches, rows):
             ]
         )
     return np.stack(x), counts, np.array([p for _, p in keys])
+
+
+def external_stats(by_id, requests, keys):
+    seen = set(by_id)
+    sources = []
+    for league in LEAGUES:
+        external = load(f"{league}_json.zip")
+        if not seen.isdisjoint(dict(external)):
+            raise ValueError("Overlapping archive")
+        seen.update(dict(external))
+        sources.append(histories(external, requests))
+    return np.array([[h[key] for h in sources] for key in keys])
 
 
 def summarize(games):

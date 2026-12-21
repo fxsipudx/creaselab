@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Should external bowling rates transfer differently by league?](docs/research/league-bridge.md) | Separate slopes worsened early IPL MSE vs one shared slope (+.00307 across 136 covered entrants) and next-over MSE (+.0310). No new prior. |
 | [Does preserving death-over order help?](docs/research/death-order.md) | No supported MSE gain for predicted slots or connected order. Connected ordered vs mean -.256 [-.644,+.132]. |
 | [Can other leagues fill sparse IPL histories?](docs/research/death-order.md#limited-ipl-history-coverage-but-no-adoption) | Covered 365/604 starts; no reliable gain vs IPL-only performance. SMAT provided the broadest coverage. |
 | [Does announced bowler performance add to role?](docs/research/announced-bowler.md) | Yes for next-over runs: MSE -.128 [-.206,-.053] across 8,221 IPL overs. Wicket gain unresolved. No action ranking. |
