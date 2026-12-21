@@ -13,6 +13,7 @@ an optional Sportmonks checkpoint preview.
 | Compile and verify annual in-play forecasts | [Scoreboard artifacts](docs/artifacts.md) |
 | Pair a checkpoint with a binary exchange book | [Manual benchmark pilot](docs/benchmark-pilot.md) |
 | Preview a live fixture and timestamp commitments | [Feed and receipts](docs/receipts.md) |
+| Compare batting and bowling responses during a chase | [Two-sided tactical planner](docs/tactics.md) |
 | Inspect experimental ball-by-ball curves | [Curve CLI and limitations](SCOREBOARD_V2.md) |
 | Find a study or rerun it | [Research index](RESEARCH.md) and [reproduction guide](REPRODUCE.md) |
 
