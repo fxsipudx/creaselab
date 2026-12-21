@@ -57,6 +57,14 @@ PROFILES = {
     ),
     "ipl": (
         Rules(
+            "IPL2018-replay",
+            "Indian Premier League",
+            "2018-04-07",
+            "2018-05-27",
+            "2008-04-18",
+            outside_caps=(5,),
+        ),
+        Rules(
             "IPL2026", "Indian Premier League", "2026-03-28", "2026-05-31", "2023-03-31"
         ),
     ),

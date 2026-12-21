@@ -22,22 +22,26 @@ def softmax(scores, start):
     return weights / np.repeat(np.add.reduceat(weights, start), sizes)
 
 
-def choice(x, start, selected, split):
-    stop = start[split]
-    z = StandardScaler().fit(x[:stop]).transform(x)
-    train = z[:stop]
-    truth = selected[:split]
+def fit_choice(x, start, truth):
+    scaler = StandardScaler().fit(x)
+    train = scaler.transform(x)
 
     def objective(beta):
-        p = softmax(train @ beta, start[:split])
+        p = softmax(train @ beta, start)
         loss = -np.log(p[truth].clip(1e-300)).sum() + 5 * beta @ beta
         p[truth] -= 1
         return loss, train.T @ p + 10 * beta
 
-    result = minimize(objective, np.zeros(z.shape[1]), jac=True, method="L-BFGS-B")
+    result = minimize(objective, np.zeros(x.shape[1]), jac=True, method="L-BFGS-B")
     if not result.success:
         raise ValueError(result.message)
-    return softmax(z[stop:] @ result.x, start[split:] - stop)
+    return scaler, result.x
+
+
+def choice(x, start, selected, split):
+    stop = start[split]
+    scaler, beta = fit_choice(x[:stop], start[:split], selected[:split])
+    return softmax(scaler.transform(x[stop:]) @ beta, start[split:] - stop)
 
 
 def outcome_predictions(design, selected, split, offset, runs, wickets):

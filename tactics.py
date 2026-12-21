@@ -8,6 +8,7 @@ from math import ceil
 from pathlib import Path
 
 from scoreboard_artifact import load_artifact
+from tactical_artifact import evidence_from, load_bundle, probabilities
 from tactical_rotation import plans, priority
 from tactical_rules import profile
 from tactical_stats import evidence
@@ -58,7 +59,7 @@ def rotation(used, last, strike, n, restricted):
     )
 
 
-def advise(data, model, archive=None):
+def advise(data, model, archive=None, *, bundle=None):
     league, day = data["league"], date.fromisoformat(data["date"])
     if league != model.league or day.year != model.year:
         raise ValueError("Artifact mismatch")
@@ -190,7 +191,15 @@ def advise(data, model, archive=None):
                 else "defended",
             )
         )
-    stats = evidence(data, archive) if archive is not None else None
+    if bundle is not None and archive is not None:
+        raise ValueError("Choose one tactical evidence source")
+    stats = (
+        evidence_from(bundle, data)
+        if bundle is not None
+        else evidence(data, archive)
+        if archive is not None
+        else None
+    )
     if stats:
         batting["met_pace_without_loss"] = stats["overall"]["batting_met_pace_no_loss"]
         bowling["held_below_pace"] = stats["overall"]["bowling_held_below_pace"]
@@ -212,6 +221,8 @@ def main():
     p.add_argument("input", type=Path)
     p.add_argument("--artifact", type=Path, required=True)
     p.add_argument("--artifact-hash", required=True)
+    p.add_argument("--bundle", type=Path)
+    p.add_argument("--bundle-hash")
     p.add_argument(
         "--archive", type=Path, help="Cricsheet ZIP; defaults to <league>_json.zip"
     )
@@ -228,8 +239,18 @@ def main():
         data["league"],
         date.fromisoformat(data["date"]).year,
     )
-    archive = args.archive or Path(data["league"] + "_json.zip")
-    report = advise(data, model, archive)
+    if bool(args.bundle) != bool(args.bundle_hash) or (args.bundle and args.archive):
+        p.error("Supply both bundle and trusted hash, without --archive")
+    bundle = (
+        load_bundle(args.bundle, args.bundle_hash, data["league"], data["date"])
+        if args.bundle
+        else None
+    )
+    archive = None if bundle else args.archive or Path(data["league"] + "_json.zip")
+    report = advise(data, model, archive, bundle=bundle)
+    if bundle:
+        report["bundle_sha256"] = args.bundle_hash
+        report["history_through"] = bundle["through"]
     if args.prefix:
         overs = json.loads(args.prefix.read_bytes())
         if len(overs) != data["completed"] or any(
@@ -237,14 +258,24 @@ def main():
             for over, ids in zip(overs, data["overs"], strict=True)
         ):
             raise ValueError("Unexpected bowler or future prefix")
-        report["historical_selection"] = import_module("tactical_choice").forecast(
-            data["league"],
-            data["date"],
-            data["score"],
-            data["wickets"],
-            data["target"],
-            overs,
-            archive=archive,
+        report["historical_selection"] = (
+            dict(
+                training_before=model.year,
+                history_before=data["date"],
+                probabilities=probabilities(
+                    bundle, data["score"], data["wickets"], overs
+                ),
+            )
+            if bundle
+            else import_module("tactical_choice").forecast(
+                data["league"],
+                data["date"],
+                data["score"],
+                data["wickets"],
+                data["target"],
+                overs,
+                archive=archive,
+            )
         )
     print(json.dumps(report, indent=2, allow_nan=False))
 

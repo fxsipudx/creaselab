@@ -36,13 +36,12 @@ def lost(ball):
     )
 
 
-def example(data, match):
-    rules = profile(data["league"], data["date"])
+def observation(rules, day, n, match):
     info = match["info"]
     dates = info["dates"]
     if not (
         info["event"]["name"] == rules.event
-        and rules.history_from <= dates[0] <= dates[-1] < data["date"]
+        and rules.history_from <= dates[0] <= dates[-1] < day
         and info["overs"] == 20
         and info["balls_per_over"] == 6
         and not info["outcome"].get("method")
@@ -51,7 +50,6 @@ def example(data, match):
         return None
     chase = match["innings"][1]
     target = chase.get("target", {})
-    n = data["completed"]
     overs = chase["overs"]
     if (
         target.get("overs") != 20
@@ -72,13 +70,7 @@ def example(data, match):
         - chase.get("penalty_runs", {}).get("pre", 0)
         - sum(b["runs"]["total"] for b in prefix)
     )
-    # Fixed bands: same over, within one wicket and one required run per over.
-    if (
-        remaining <= 0
-        or wickets >= 10
-        or abs(wickets - data["wickets"]) > 1
-        or abs(remaining - (data["target"] - data["score"])) > 20 - n
-    ):
+    if remaining <= 0 or wickets >= 10:
         return None
     balls = overs[n]["deliveries"]
     if not balls:
@@ -108,7 +100,21 @@ def example(data, match):
     outcome = info["outcome"]
     winner = outcome.get("winner") or outcome.get("eliminator")
     won = winner == chase["team"] if winner else None
-    return group, (runs, falls > 0, met, won)
+    return wickets, remaining, group, (runs, falls > 0, met, won)
+
+
+def matches_state(data, wickets, remaining):
+    return (
+        abs(wickets - data["wickets"]) <= 1
+        and abs(remaining - (data["target"] - data["score"])) <= 20 - data["completed"]
+    )
+
+
+def example(data, match):
+    rules = profile(data["league"], data["date"])
+    row = observation(rules, data["date"], data["completed"], match)
+    if row and matches_state(data, *row[:2]):
+        return row[2:]
 
 
 def summarize(rows):
@@ -160,6 +166,18 @@ def evidence(data, archive):
                 seasons[group][season] += 1
     if not seen:
         raise ValueError("Empty tactical archive")
+    return report(
+        data,
+        groups,
+        seasons,
+        available,
+        years,
+        hashlib.sha256(Path(archive).read_bytes()).hexdigest(),
+    )
+
+
+def report(data, groups, seasons, available, years, archive_hash):
+    rules = profile(data["league"], data["date"])
     surge = data["surge"]
     unknown = groups.get("unknown", [])
     if rules.surge_from and data["completed"] + 1 >= rules.surge_from:
@@ -177,7 +195,7 @@ def evidence(data, archive):
             groups = {key: groups[key]}
     rows = [v for pool in groups.values() for v in pool]
     return dict(
-        archive_sha256=hashlib.sha256(Path(archive).read_bytes()).hexdigest(),
+        archive_sha256=archive_hash,
         since=rules.history_from,
         before=data["date"],
         prior_archive_matches_by_season=dict(sorted(available.items())),

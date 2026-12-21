@@ -77,7 +77,7 @@ and signals; no timer or weather is simulated. See Cricket Australia on
 
 ## Historical evidence
 
-The CLI requires the local league Cricsheet ZIP (`--archive` overrides
+The reference path requires the local league Cricsheet ZIP (`--archive` overrides
 both descriptive evidence and the optional selection model). Wrong-event
 archives are rejected. `prior_archive_matches_by_season` counts records
 in the date range before state filters; `matched_by_season` counts the
@@ -140,7 +140,7 @@ evidence, not fallback coaching advice.
 
 ## Optional descriptive selection forecast
 
-With pinned Python dependencies and the appropriate Cricsheet archive,
+On the reference path, with pinned Python dependencies and the appropriate Cricsheet archive,
 omit `-S` and add `--prefix observed.json`. Supply an array of observed
 chase overs, each an array of Cricsheet delivery dictionaries, with names
 replaced by registry IDs throughout (`batter`, `non_striker`, `bowler`,
@@ -151,3 +151,43 @@ through earlier dates. This is not the warm scoreboard inference path.
 The historical model retains its original coarse phases, previous-bowler
 candidate set and `OTHER` for unseen choices. Its unmodified probabilities
 are separate from the eligible planning pool; they do not value actions.
+
+## Dated portable path
+
+Build **one bundle per fixture day** offline. The fitted 17 selection
+coefficients and scaler use previous calendar years. Phase, over, pair
+counts and the per-over chase index include earlier completed days only.
+The year-gap guard requires review and `--allow-year-gap` when applicable.
+The archive fingerprint covers the whole input ZIP, not just eligible
+matches. Use an independently trusted SHA-256 for each file, never a
+digest read back from an untrusted download.
+
+```sh
+python compile_tactics.py bbl 2026-12-21 bbl-day.json
+python -S tactics.py situation.json --artifact "$ARTIFACT" --artifact-hash "$PIN" \
+  --bundle bbl-day.json --bundle-hash "$TACTICAL_PIN" --prefix observed.json
+```
+
+Omit `--prefix` for evidence and rotation planning alone. The portable
+path never reads a ZIP, fits models or imports third-party packages.
+Verified loading checks the league, day, version, source hashes, training
+and history cutoffs; no fallback on failure. Keep a verified bundle in
+memory for repeated requests. Recompile after source changes. The
+precomputed tables don't add new player effects or solve selection bias.
+
+IPL 2018 (April 7 to May 27) is an additional **replay-only** profile,
+using earlier IPL observations since 2008, no Impact Player or Surge,
+and a normal five-outside field. Do not use the 2026 cohort for 2018.
+Reproduce the historical checks with the archives and per-league
+`over-results` from [NEXT_OVER](../NEXT_OVER.md):
+
+```sh
+python verify_tactics.py
+python compile_tactics.py ipl 2018-05-27 ipl-final-tactics.json
+python -S benchmark_tactics.py ipl-final-tactics.json "$FINAL_TACTICAL_PIN"
+```
+
+The check uses the first fixture day of each current profile, both
+innings for selection and each available chase at 10 overs for evidence.
+Benchmark setup reads the 2018 final for a representative prefix outside
+the timed region. Timings exclude network, input parsing, rotation and UI.

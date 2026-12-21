@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [How closely did 2018 CSK match the tactical engine?](docs/research/csk-2018.md) | 90 exact bowlers and 25 additional OTHER hits in 221 calls. Chahar's fourth over surprised the model in both playoffs. |
 | [Does time-aware wicket feedback improve runs?](docs/research/wicket-feedback.md) | No reliable improvement. Retrospective IPL player-model selection is closed; prioritize prospective benchmarking. |
 | [Does player style predict first-innings spread?](docs/research/dispersion.md) | Fixed-mean CRPS gain was negligible and reversed without 2026. No promotion. |
 | [Does opportunity times ability improve first innings?](docs/research/contribution.md) | Modest wicket improvement; no reliable run gain. Direct sum does not advance to winners. |
