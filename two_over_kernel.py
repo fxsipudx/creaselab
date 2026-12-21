@@ -62,6 +62,10 @@ def play(
     offset=0,
     recent_table=None,
     since=12,
+    audit=None,
+    prior=0,
+    slot0=0,
+    slot1=1,
 ):
     """Actors 2+ are neutral, with individual faced counts at each end."""
     law = np.empty(7)
@@ -81,6 +85,15 @@ def play(
         illegal = e[3]
         if illegal and i - legal == MAX_ILLEGAL:
             return -1, w, a, b, fa, fb, False
+        if audit is not None:
+            if prior + w == 1:
+                # Over two reindexes both ends, even an existing replacement.
+                entrant = a == 2 or (slot0 if a == 0 else slot1) == 2
+                pressure = 0 if not need else 1 + int(need - r >= 2 * (balls - legal))
+                cell = ((offset + legal) * 2 + int(entrant)) * 3 + pressure
+                audit[2 * offset + i] = 2 * cell + int(e[5] != 0)
+            elif prior + w == 0 and e[5]:
+                audit[24] = 12 - offset - legal - int(not illegal)
         legal += int(not illegal)
         fa += int(illegal != 1)
         r += e[1]
@@ -135,6 +148,7 @@ def simulate(
     wickets=None,
     recent_table=None,
     since=12,
+    audit=None,
 ):
     """B/C share opening proxies. D/E share surviving ends and exposures."""
     if not len(random) or len(random) % 2 or random.shape[1] != 27:
@@ -146,6 +160,10 @@ def simulate(
     n, score, lost, need, opening, f0, f1 = state
     limit = 2 * (6 + MAX_ILLEGAL) * table[0][:, 1].max() + 1
     arms = 4 if environments is None else environments.shape[1] - 1
+    if audit is not None:
+        if arms != 1 or wickets is None or audit.shape != (len(random), 26):
+            raise ValueError("Audit requires paired wicket traces and 26 columns")
+        audit[:] = -1
     if wickets is not None and (arms != 1 or wickets.shape != (len(random), 3)):
         raise ValueError(
             "Wicket traces require a single connected arm and three columns"
@@ -156,6 +174,7 @@ def simulate(
     base = np.empty((3, 7))
     for i in range(len(random)):
         u = random[i]
+        record = None if audit is None else audit[i]
         trace = None
         if wickets is not None:
             trace = wickets[i]
@@ -181,6 +200,7 @@ def simulate(
             0,
             recent_table,
             since,
+            record,
         )
         if r < 0:
             continue
@@ -197,6 +217,8 @@ def simulate(
             choices[half, 1, p] += selector[idx, p]
         common = choose(fixed, u[13])
         reaction = choose(selector[idx], u[13])
+        if audit is not None:
+            audit[i, 25] = reaction
         proxy = opening if opening >= 0 else int(u[14] < 0.5)
         remaining = max(0, need - r)
         for arm in range(arms):
@@ -231,6 +253,10 @@ def simulate(
                 recent_table,
                 # Any over-one wicket stays recent for all of over two.
                 0 if w else since + 6,
+                record,
+                w,
+                x,
+                y,
             )
             if dr >= 0:
                 if wickets is not None:
