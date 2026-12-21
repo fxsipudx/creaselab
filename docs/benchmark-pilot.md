@@ -1,5 +1,8 @@
 # Manual benchmark pilot
 
+Optional [feed preview and RFC 3161 receipt steps](receipts.md) run
+separately from this local audit.
+
 Operational BBL rehearsal only. Never pool pilot results into the IPL
 protocol. This is not a feed adapter or an independent timestamp service.
 Use a provider you are authorized to record. Agree on one provider, binary

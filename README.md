@@ -2,7 +2,8 @@
 
 CreaseLab is a Python toolkit for IPL win probabilities before and during
 a match. It replays [Cricsheet](https://cricsheet.org/) ball-by-ball records
-using models fitted on earlier seasons. Live inputs are manual.
+using models fitted on earlier seasons. Live issuance is manual, with
+an optional Sportmonks checkpoint preview.
 
 | Task | Start here |
 | --- | --- |
@@ -11,6 +12,7 @@ using models fitted on earlier seasons. Live inputs are manual.
 | Replay or log a forecast | [Frozen v1 protocol](INPLAY.md) |
 | Compile and verify annual in-play forecasts | [Scoreboard artifacts](docs/artifacts.md) |
 | Pair a checkpoint with a binary exchange book | [Manual benchmark pilot](docs/benchmark-pilot.md) |
+| Preview a live fixture and timestamp commitments | [Feed and receipts](docs/receipts.md) |
 | Inspect experimental ball-by-ball curves | [Curve CLI and limitations](SCOREBOARD_V2.md) |
 | Find a study or rerun it | [Research index](RESEARCH.md) and [reproduction guide](REPRODUCE.md) |
 

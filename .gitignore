@@ -5,6 +5,8 @@ player_meta.csv
 kalshi_ipl.json
 quotes/
 benchmarks/
+receipts/
+feed-observations/
 .DS_Store
 .env
 .env.*
