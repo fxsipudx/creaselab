@@ -120,3 +120,47 @@ team quality, survival selection and shared opponents/venues/eras. The
 phase-conditional primary knows the future phase sequence; the
 unknown-phase result is only descriptive. Bootstrap intervals condition
 on the annual fits and do not capture all shared-match dependence.
+
+## Results
+
+Protocol `5308dc8`, clarified by `af1e035`.
+
+### Coverage
+
+For 2018-26 there were 1040 eligible player-seasons: 496 externally
+covered and 544 uncovered. Target counts for 0/1-59/60 attempts were
+155/105/236 covered and 194/89/261 uncovered. Scoring used 341 covered
+returner rows from 141 registry IDs and 16964 target attempts.
+
+### Primary gate
+
+Equal-player-season phase-conditional losses for A/B/C/D/E were
+1.565628/1.560321/1.560633/1.560760/1.560406. E-B was +.000085
+[-.000871,+.001066] and E-C was -.000227 [-.001062,+.000645]. After
+dropping 2026 rows without refitting, E-B was +.000132 and E-C was
+-.000195. The gate fails; retain IPL-only history.
+
+### Descriptive results
+
+E-D was -.000354 [-.001057,+.000350]. Unknown-phase differences were
+E-B -.000061 and E-C -.000347. Actual charged mean run MSE was .135844
+for B and .137364 for E.
+
+Donor-control differences were donor-B +.001632, donor-C +.001320 and
+donor-E +.001547. In the matched stale control, same-player older minus
+latest was -.000221 over 226 rows and 100 IDs. These controls demonstrate
+neither freshness value nor causal inference.
+
+For 2024-26 there were 79 scored rows, with E-B +.000272 and E-C
++.000205. Scored rows in 2024/2025/2026 were 47/26/6; eligible rows
+with SMAT were 47/17/0. Only 16 of 128 eligible 2026 rows were
+externally covered; missing coverage may reflect archive gaps and
+cannot establish inactivity.
+
+### Audit and reproduction
+
+Replay `--audit` passed 45 fits; 1040 inputs, including 349 zero-target
+rows; 3568 prediction checks; and 3568 label-mutation checks. Reproduce
+with `.venv/bin/python offseason_bridge.py --audit`, then
+`.venv/bin/python offseason_bridge.py`, which writes local
+`offseason-bridge.json`.
