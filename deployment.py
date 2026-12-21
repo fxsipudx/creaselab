@@ -204,9 +204,13 @@ def paths(quota, previous, w, u, rng):
     return result
 
 
-def forecast(row, beta):
+def path_draws(row):
     rng = np.random.default_rng(crc32(repr((row.mid, row.n)).encode()))
-    u = rng.random((PATHS, 20 - row.n))
+    return rng.random((PATHS, 20 - row.n)), rng
+
+
+def forecast(row, beta):
+    u, rng = path_draws(row)
     sample = paths(row.quota, row.previous, weights(row, beta), u, rng)
     halves = np.zeros((2, 4, 20 - row.n, len(row.names)))
     halves[:, 0] = row.quota / row.quota.sum()
