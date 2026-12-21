@@ -9,6 +9,7 @@ using models fitted on earlier seasons. Live inputs are manual.
 | Verify published results without downloads | `python verify_evidence.py` |
 | Forecast a fixture | [Setup and example](#try-a-forecast) |
 | Replay or log a forecast | [Frozen v1 protocol](INPLAY.md) |
+| Compile and verify annual in-play forecasts | [Scoreboard artifacts](docs/artifacts.md) |
 | Inspect experimental ball-by-ball curves | [Curve CLI and limitations](SCOREBOARD_V2.md) |
 | Find a study or rerun it | [Research index](RESEARCH.md) and [reproduction guide](REPRODUCE.md) |
 

@@ -6,13 +6,10 @@ import json
 import math
 import re
 from datetime import datetime, timedelta, timezone
+from importlib import import_module
 from pathlib import Path
 
-from threadpoolctl import threadpool_limits
-
-from cricket import load
-from forecast import upcoming
-from scoreboard import LEAGUES, POINTS, design, model, replay
+from scoreboard_artifact import LEAGUES, POINTS, load_artifact
 
 
 def digest(data):
@@ -39,7 +36,7 @@ def append(path, data):
         f.write(encoded + "\n")
 
 
-def issue(root, league, mid, request):
+def issue(root, league, mid, request, *, artifact=None, artifact_hash=None):
     directory = folder(root, league, mid)
     required = {"teams", "start", "cutoff", "source", "state"}
     if "venue" in request:
@@ -68,6 +65,8 @@ def issue(root, league, mid, request):
         raise ValueError("Two distinct teams required")
     state = request["state"]
     pre = state is None
+    if (artifact is None) != (artifact_hash is None) or (pre and artifact is not None):
+        raise ValueError("Supply artifact and trusted hash together for in-play only")
     point = "pre" if pre else state["point"]
     if not pre and point not in POINTS:
         raise ValueError("Invalid checkpoint")
@@ -102,8 +101,11 @@ def issue(root, league, mid, request):
             fixture = dict(
                 teams=teams, venue=request["venue"], date=cutoff.date().isoformat()
             )
-            with threadpool_limits(1):
-                prediction = upcoming(load(archive), fixture)
+            forecast = import_module("forecast")
+            with import_module("threadpoolctl").threadpool_limits(1):
+                prediction = forecast.upcoming(
+                    import_module("cricket").load(archive), fixture
+                )
             p = prediction["probabilities"]["trees"][target]
             version = "pre-trees-v1"
             through = prediction["through"]
@@ -113,13 +115,22 @@ def issue(root, league, mid, request):
             or state["first"] not in teams
         ):
             raise ValueError("Invalid state fields or batting side")
-        archive = Path(league + "_json.zip")
-        archive_hash = digest(archive.read_bytes())
-        with threadpool_limits(1):
-            _, history, table, through = replay(
-                load(archive), start=start.year, until=start.year
-            )
-            p = float(model(history).predict_proba([design(state, table)])[0, 1])
+        if artifact is not None:
+            compiled = load_artifact(artifact, artifact_hash, league, start.year)
+            archive_hash, through = compiled.archive_hash, compiled.through
+            p = compiled.predict(state)
+        else:
+            archive = Path(league + "_json.zip")
+            archive_hash = digest(archive.read_bytes())
+            scoreboard = import_module("scoreboard")
+            with import_module("threadpoolctl").threadpool_limits(1):
+                _, history, table, through = scoreboard.replay(
+                    import_module("cricket").load(archive),
+                    start=start.year,
+                    until=start.year,
+                )
+                features = scoreboard.design(state, table)
+                p = float(scoreboard.model(history).predict_proba([features])[0, 1])
         version = "scoreboard-v1"
         target = state["first"]
     now = datetime.now(timezone.utc)
@@ -131,6 +142,7 @@ def issue(root, league, mid, request):
         name: digest(Path(__file__).with_name(name).read_bytes())
         for name in (
             "ledger.py",
+            "scoreboard_artifact.py",
             "forecast.py",
             "scoreboard.py",
             "resource_value.py",
@@ -153,6 +165,8 @@ def issue(root, league, mid, request):
         p=p,
         coin=0.5,
     )
+    if artifact is not None:
+        row["artifact_hash"] = compiled.artifact_hash
     append(directory / (point + ".jsonl"), row)
     return row
 
@@ -195,14 +209,22 @@ if __name__ == "__main__":
     parser.add_argument("league", choices=LEAGUES)
     parser.add_argument("id")
     commands = parser.add_subparsers(dest="action", required=True)
-    commands.add_parser("issue").add_argument("input", type=Path)
+    issuing = commands.add_parser("issue")
+    issuing.add_argument("input", type=Path)
+    issuing.add_argument("--artifact", type=Path)
+    issuing.add_argument("--artifact-hash")
     result = commands.add_parser("settle")
     result.add_argument("winner")
     result.add_argument("source")
     args = parser.parse_args()
     key = (args.root, args.league, args.id)
     row = (
-        issue(*key, json.loads(args.input.read_text()))
+        issue(
+            *key,
+            json.loads(args.input.read_text()),
+            artifact=args.artifact,
+            artifact_hash=args.artifact_hash
+        )
         if args.action == "issue"
         else settle(*key, args.winner, args.source)
     )
