@@ -28,7 +28,7 @@ def design(rows):
     }
 
 
-def losses(x, train, test, y):
+def probabilities(x, train, test, y):
     scaler = StandardScaler().fit(x[train])
     clf = LogisticRegression(
         C=0.01, max_iter=300, solver="lbfgs", multi_class="multinomial"
@@ -36,6 +36,11 @@ def losses(x, train, test, y):
     clf.fit(scaler.transform(x[train]), y[train])
     p = np.zeros((len(test), 6), dtype=np.float64)
     p[:, clf.classes_] = clf.predict_proba(scaler.transform(x[test]))
+    return p
+
+
+def losses(x, train, test, y):
+    p = probabilities(x, train, test, y)
     return -np.log(p[np.arange(len(test)), y[test]])
 
 
