@@ -23,6 +23,7 @@ stopping rule fixed before collecting timestamped predictions.
 | --- | --- |
 | [Which in-play model?](SCOREBOARD_V2.md) | Keep frozen v1. The simpler revision improved early calibration but lost on pooled loss. |
 | [Does rescaling resources help?](docs/research/resource-level.md) | Lower run RMSE and winner loss, but most of the winner gain came from 2026. No promotion. |
+| [Do era-adjusted player ratings help?](docs/research/era-ratings.md) | Context decay reduced recent scoring bias but slightly worsened delivery forecasts. Keep existing ratings. |
 | [Do bowling quotas help?](BOWLING.md) | No reliable IPL winner improvement from the tested reserve features. |
 | [Can we anticipate the next bowler?](NEXT_OVER.md) | Better selection forecasts in five leagues, little improvement in runs or wickets. |
 | [Do physical matchups transfer?](TRACKING_RESEARCH.md) | The high-pace interaction did not beat its shuffled control in first IPL meetings. |
