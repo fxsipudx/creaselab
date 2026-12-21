@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Does component shrinkage improve IPL delivery forecasts?](docs/research/component-ability.md) | Both component packages beat scalar ratings. Estimated shrinkage slightly lost to fixed shrinkage. No promotion. |
 | [Can we constrain bowling opportunities?](docs/research/bowling-projection.md) | KL projection respected marginal quotas and improved historical share and count scores. No winner test. |
 | [Can we forecast starter opportunity?](docs/research/opportunity.md) | Relative ranks improved phase shares but not materially the ball counts. Bowling totals often exceeded 24. |
 | [Which player rates repeat?](docs/research/player-persistence.md) | Bowling boundary suppression repeated more than credited wickets in six archives. This is not a half-life estimate. |
