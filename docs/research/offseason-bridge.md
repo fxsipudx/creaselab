@@ -93,9 +93,11 @@ against the actual target mean under frozen IPL values; the 2024-26
 subset; and two controls. The donor control holds the annual E fit and
 replaces only external z by the z of every other covered returner in the
 same year in turn, averaging exactly within player before comparing
-donor loss with C and own E. The matched stale control replaces only
-external z with the same player's prior-offseason z where available and
-reports matched own-E versus stale support and delta. Neither control is
+donor loss with B, C and own E. The matched stale control replaces only
+external z with the same player's prior-offseason z where available,
+recomputed in the previous global offseason window even if the player was
+not an eligible row that year. Report matched own-E versus stale support
+and delta. Neither control is
 causal evidence: the donor control breaks identity alignment, while the
 stale control mixes freshness, amount of evidence, era and selection.
 
