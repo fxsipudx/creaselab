@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Does external pre-debut bowling style predict IPL outcomes?](docs/research/component-bridge.md) | FAIL: D-B -.002974 [-.006410,+.000768] on 136 covered newcomers; D-C negative but primary unresolved. No promotion; E descriptive only. |
 | [Do outcome components of 60 attempts forecast later matches?](docs/research/bowling-components.md) | Component weights beat intercepts and runs-wickets but not one common weight: C-S -.00043 [-.00095,+.00006] on 34,978 attempts. Gate failed; no adoption. |
 | [How repeatable is early bowling performance?](docs/research/bowling-repeatability.md) | First 60 vs next 60: run r=.232, wicket r near zero on 467 complete records. Learned weighting beat role but not fixed shrinkage. |
 | [Should external bowling rates transfer differently by league?](docs/research/league-bridge.md) | Separate slopes worsened early IPL MSE vs one shared slope (+.00307 across 136 covered entrants) and next-over MSE (+.0310). No new prior. |

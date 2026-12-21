@@ -144,3 +144,66 @@ within debut year, and ignore shared opponents, venues, matches and eras. The
 archives and players overlap the prior league and component studies, so this is
 not an independent replication. A pass would establish out-of-sample predictive
 transfer under this protocol, not a causal effect or a rating-system change.
+
+## Decision: FAIL; retain the existing controls
+
+Protocol `5871d19`, clarified in `17875df`. External pre-debut outcome
+style did not meet the primary gate: D-B was negative on average but its
+paired interval crossed zero. D-C was negative with a negative upper
+endpoint, while E was descriptive only. No arm is promoted; there is no
+rating or deployment change.
+
+### Results
+
+The 2018-26 cohort had 220 first recorded IPL bowlers; 136 were covered
+and contributed 5,784 debut-year target attempts. Seventy-two covered
+players had fewer than 60 attempts but count equally. Source coverage was
+BBL/CPL/PSL/SMAT 30/24/18/81, with overlap allowed. Uncovered players are
+outside the estimand, not zero external evidence.
+
+Phase-conditional equal-player mean log losses were:
+
+| Arm | Loss |
+| --- | ---: |
+| A raw IPL phase norm | 1.609734 |
+| B experience/phase shares | 1.602284 |
+| C plus external r,w | 1.603124 |
+| D plus shared z style | 1.599310 |
+| E plus class-specific z style | 1.599139 |
+
+Paired contrasts were D-B -.002974 [-.006410,+.000768] and D-C -.003814
+[-.006402,-.001269]. Without 2026 rows, without refitting, they were
+-.003648 and -.004653. Because D-B's upper endpoint was positive, the
+primary gate failed and D-B remains unresolved. E's lower loss cannot be
+selected after the fact and had no advancement gate.
+
+Unknown-phase descriptive point differences were D-B -.003540 and D-C
+-.004476. Known-phase equal-player MSEs against actual mean charged runs
+were A-E .367206/.320225/.326176/.319165/.318642; E was lowest, but this
+scalar check was descriptive. The donor control cost +.003307 versus B
+and +.006281 versus own-player D, supporting alignment of z with outcomes
+under the held fit without proving portable individual ability.
+
+Among overlapping players with any SMAT attempts, 81 players supplied
+3,271 attempts; D-B was -.001803 and D-C -.004087. This is not a
+SMAT-only contrast because pooled external inputs can include other
+sources and coverage is selective.
+
+### Audit, limitations and reproduction
+
+`--audit` replay passed 576 old cohort/coverage checks, 680 debut-day
+prediction checks, 45 annual-fit checks and mutation refits. Post-cutoff
+truncation or mutation left fits, frozen inputs and predictions
+bit-identical; targets remained evaluation labels only.
+
+Evidence remains retrospective on selected IPL entrants using reused
+archives. Selection, linkage errors, role, opposition, team quality and
+survival can create apparent transfer. The phase-conditional primary knows
+the future phase sequence; the unknown-phase mixture is approximate.
+Intervals condition on annual fits, resample within debut years, and ignore
+shared opponents, venues, matches and eras. Overlapping source archives
+prevent source-league or causal interpretation.
+
+Reproduce from the repository root with `python component_bridge.py --audit`,
+then `python component_bridge.py` using the local archives to write
+`component-bridge.json`. `test_component_bridge` runs offline in CI.
