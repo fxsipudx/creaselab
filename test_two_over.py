@@ -207,6 +207,11 @@ class TwoOverTests(unittest.TestCase):
         np.testing.assert_allclose(prob[idx], softmax(np.c_[x, extra[:, :7]] @ beta))
 
     def test_compiled_second_logits(self):
+        for width in (7, 8):
+            with self.subTest(width=width):
+                self.check_compiled_logits(width)
+
+    def check_compiled_logits(self, width):
         m = game("2018-04-01")
         s = Prefix(135)
         s.n, s.score, s.w, s.pair = 14, 100, 3, ["X", "Y"]
@@ -214,8 +219,8 @@ class TwoOverTests(unittest.TestCase):
         m["info"]["venue"] = "ground"
         h.prepare(m)
         rng = np.random.default_rng(42)
-        coef = rng.normal(size=(54, 7))
-        bias = rng.normal(size=7)
+        coef = rng.normal(size=(54, width))
+        bias = rng.normal(size=width)
         fit = event_table(*examples()), coef, bias, np.zeros(24)
         _, args = compile_window(
             s,

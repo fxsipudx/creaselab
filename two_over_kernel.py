@@ -34,6 +34,26 @@ def sample_event(u, law, free, table):
 
 
 @njit(inline="always")
+def hazard_event(u, law, table, eta):
+    """Non-free delivery. Preserve event ordering and within-group ratios."""
+    events, weights, _, offsets = table
+    # Class 5 is entirely dismissals; class 6 mixes illegal outcomes.
+    q = law[5]
+    for j in range(offsets[6], offsets[7]):
+        if events[j, 5]:
+            q += law[6] * weights[j]
+    if not 0 < q < 1:
+        return sample_event(u, law, 0, table)
+    target = 1.0 / (1.0 + np.exp(-eta))
+    out, safe = target / q, (1.0 - target) / (1.0 - q)
+    for j in range(len(events)):
+        u -= law[events[j, 0]] * weights[j] * (out if events[j, 5] else safe)
+        if u < 0:
+            return j
+    return len(events) - 1
+
+
+@njit(inline="always")
 def tilt(law, allowed, strength):
     # update_law returns weights per class before allowed event splits.
     mean = 0.0
@@ -80,7 +100,20 @@ def play(
         )
         if strength:
             tilt(law, active[2][free], strength)
-        j = sample_event(u[i], law, free, active)
+        if base.shape[1] == 8 and not free:
+            c = slopes[7]
+            remaining = max(0, need - r)
+            eta = (
+                base[min(a, 2), 7]
+                + c[0] * legal
+                + c[1] * r
+                + c[2] * w
+                + c[3] * remaining
+                + c[4] * 6 * remaining / (balls - legal)
+            )
+            j = hazard_event(u[i], law, active, eta)
+        else:
+            j = sample_event(u[i], law, free, active)
         e = table[0][j]
         illegal = e[3]
         if illegal and i - legal == MAX_ILLEGAL:
@@ -171,7 +204,7 @@ def simulate(
     hist = np.zeros((2, arms, limit, 11))
     marginal = np.zeros((2, limit, 11))
     choices = np.zeros((2, 2, len(fixed)))
-    base = np.empty((3, 7))
+    base = np.empty((3, first.shape[1]))
     for i in range(len(random)):
         u = random[i]
         record = None if audit is None else audit[i]
@@ -228,7 +261,7 @@ def simulate(
             x, y = (a, b) if connected else (0, 1)
             fx, fy = (fa, fb) if connected else (f0, f1)
             p = reaction if model == 3 else common
-            for k in range(7):
+            for k in range(first.shape[1]):
                 intercept = second[w, r, k] if model else second[0, -1, k]
                 base[2, k] = intercept + bowl[p, k]
                 base[0, k] = base[2, k] + bat[x, k] + faced_slope[k] * np.log1p(fx)

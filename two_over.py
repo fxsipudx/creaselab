@@ -144,7 +144,10 @@ def compile_window(s, p, h, history, spells, live, fit):
     neutral = h.features(frozen, p)[0][2].copy()
     neutral[15:25] = 0
     second = np.concatenate(
-        (second, np.broadcast_to(neutral @ coef[:-6] + bias, (len(second), 1, 7))),
+        (
+            second,
+            np.broadcast_to(neutral @ coef[:-6] + bias, (len(second), 1, len(bias))),
+        ),
         axis=1,
     )
     state = (n, s.score, s.w, need, opening, *(int(s.faced[q]) for q in s.pair))
@@ -162,7 +165,7 @@ def compile_window(s, p, h, history, spells, live, fit):
     )
 
 
-def designs(matches, focus=False, strengths=None):
+def designs(matches, focus=False, strengths=None, hazard_fits=None):
     h = DistributionHistory()
     rows = list(panel(matches, h, extension=h))
     decisions = list(captain.panel(matches, SimpleNamespace(hands={}, styles={})))
@@ -227,6 +230,15 @@ def designs(matches, focus=False, strengths=None):
                     elif win.supported and 2018 <= year <= 2026:
                         if year not in year_fit:
                             year_fit[year] = fit_year(rows, decisions, year, strengths)
+                            if hazard_fits is not None:
+                                table, coef, bias, beta = year_fit[year]
+                                slope, intercept = hazard_fits[year]
+                                year_fit[year] = (
+                                    table,
+                                    np.column_stack((coef, slope)),
+                                    np.r_[bias, intercept],
+                                    beta,
+                                )
                         alternatives = [p]
                         if final and not focus:
                             alternatives += [
