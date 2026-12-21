@@ -59,25 +59,58 @@ def kernel(counts):
     )
 
 
+@njit(inline="always")
+def update_law(out, base, slopes, legal, score, falls, need, balls, free, allowed):
+    remaining = max(0, need - score)
+    pace = 6 * remaining / (balls - legal)
+    peak = -np.inf
+    for k in range(7):
+        out[k] = (
+            base[k]
+            + slopes[k, 0] * legal
+            + slopes[k, 1] * score
+            + slopes[k, 2] * falls
+            + slopes[k, 3] * remaining
+            + slopes[k, 4] * pace
+            + slopes[k, 5] * free
+        )
+        peak = max(peak, out[k])
+    total = 0.0
+    for k in range(7):
+        out[k] = np.exp(out[k] - peak)
+        total += out[k] * allowed[free, k]
+    for k in range(7):
+        out[k] /= total
+
+
 @njit(nogil=True)
-def propagate(probs, events, weights, opening, need, left):
+def propagate(probs, events, weights, opening, need, left, slopes=None, balls=6):
     """Actors 0/1 are the original pair, 2 is an exchangeable replacement.
 
     opening=-1 mixes both orders; need=0 denotes a first innings.
     The last legal ball always ends the over. No pruning of small paths.
+    With slopes, probs holds actor logits at zero dynamic covariates.
     """
     max_run = max(1, events[:, 1].max())
     limit = (6 + MAX_ILLEGAL) * max_run + 1
     joint = np.zeros((limit, 11))
     rewards = np.zeros((2, 2))
     transition = np.zeros((3, 2, len(events)))
+    law = np.empty(7)
+    allowed = np.zeros((2, 7))
+    for j in range(len(events)):
+        allowed[0, events[j, 0]] += weights[j]
+        if events[j, 6]:
+            allowed[1, events[j, 0]] += weights[j]
     for a in range(3):
         for free in range(2):
             for j in range(len(events)):
                 if not free or events[j, 6]:
-                    transition[a, free, j] = probs[a, events[j, 0]] * weights[j]
+                    transition[a, free, j] = weights[j]
+                    if slopes is None:
+                        transition[a, free, j] *= probs[a, events[j, 0]]
             denom = transition[a, free].sum()
-            if denom > 0:
+            if slopes is None and denom > 0:
                 transition[a, free] /= denom
     # Roll legal-ball layers; process illegal counts in ascending order.
     mass = np.zeros((2, MAX_ILLEGAL + 1, min(11, left), 9, 2, limit))
@@ -111,8 +144,23 @@ def propagate(probs, events, weights, opening, need, left):
                             if not current:
                                 continue
                             mass[layer, extras, falls, pair, free, score] = 0.0
+                            if slopes is not None:
+                                update_law(
+                                    law,
+                                    probs[a],
+                                    slopes,
+                                    legal,
+                                    score,
+                                    falls,
+                                    need,
+                                    balls,
+                                    free,
+                                    allowed,
+                                )
                             for j in range(len(events)):
                                 value = current * transition[a, free, j]
+                                if slopes is not None:
+                                    value *= law[events[j, 0]]
                                 if not value:
                                     continue
                                 illegal = events[j, 3]
