@@ -84,12 +84,15 @@ def update_law(out, base, slopes, legal, score, falls, need, balls, free, allowe
 
 
 @njit(nogil=True)
-def propagate(probs, events, weights, opening, need, left, slopes=None, balls=6):
+def propagate(
+    probs, events, weights, opening, need, left, slopes=None, balls=6, offsets=None
+):
     """Actors 0/1 are the original pair, 2 is an exchangeable replacement.
 
     opening=-1 mixes both orders; need=0 denotes a first innings.
     The last legal ball always ends the over. No pruning of small paths.
     With slopes, probs holds actor logits at zero dynamic covariates.
+    Optional logit offsets are indexed by legal balls and dismissals.
     """
     max_run = max(1, events[:, 1].max())
     limit = (6 + MAX_ILLEGAL) * max_run + 1
@@ -147,7 +150,9 @@ def propagate(probs, events, weights, opening, need, left, slopes=None, balls=6)
                             if slopes is not None:
                                 update_law(
                                     law,
-                                    probs[a],
+                                    probs[a]
+                                    if offsets is None
+                                    else probs[a] + offsets[legal, falls],
                                     slopes,
                                     legal,
                                     score,

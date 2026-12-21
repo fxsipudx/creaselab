@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Can first-innings par close the IPL scoring gap?](docs/research/first-par.md) | Environment features closed 68% of the marginal 15+ gap, but neither primary score passed. The full refit hurt chases. |
 | [Do simulated delivery updates improve pre-over forecasts?](docs/research/dynamic-over.md) | IPL beat both comparators on CRPS and 15+ Brier, but overpredicted quiet overs. No other league passed. |
 | [Are deliveries within an over independent?](docs/research/over-dependence.md) | A shared scoring environment improved IPL distribution scores but overpredicted quiet overs. Updated state helped next-attempt forecasts. |
 | [Can pressure improve next-over distributions?](docs/research/over-distribution.md) | IPL passed both scores. The model underpredicted 15+ overs in four leagues. Research only. |
