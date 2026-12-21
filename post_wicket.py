@@ -16,6 +16,7 @@ from over_dependence import prefixes
 from over_kernel import event, kernel
 from over_scenarios import Prefix
 from replay_clock import chronological
+from tactical_stats import lost
 from two_over_panel import windows
 from verify_tactics import identified
 
@@ -127,9 +128,11 @@ class Row:
     train: bool
     weight: int
     groups: tuple
+    announced: bool = True
+    vacancy: bool = False
 
 
-def innings_rows(mid, m, i, inn, h, risk):
+def innings_rows(mid, m, i, inn, h, risk, score_all=False):
     ids = m["info"]["registry"]["people"]
     year = int(m["info"]["dates"][0][:4])
     s = Prefix(inn.get("target", {}).get("runs"))
@@ -148,7 +151,8 @@ def innings_rows(mid, m, i, inn, h, risk):
             key = mid, i, n, j
             striker = b["batter"]
             train = n >= 6 and len(s.pair) == 2
-            if train or risk[key]:
+            exposed = score_all and n >= 6
+            if train or risk[key] or exposed:
                 pace = path[4] if s.target is not None else None
                 extra, groups = clock.before(
                     striker, faced[striker], n, s.w + path[2], pace
@@ -158,7 +162,7 @@ def innings_rows(mid, m, i, inn, h, risk):
                 # The original model freezes starter and pair profiles for the
                 # over. At a split, score the actual announced relief bowler.
                 for p in dict.fromkeys((starter, b["bowler"])):
-                    if p != starter and not risk[key]:
+                    if p != starter and not (risk[key] or exposed):
                         continue
                     actors = h.features(s, p)[0]
                     actor = s.pair.index(striker) if striker in s.pair else -1
@@ -172,6 +176,10 @@ def innings_rows(mid, m, i, inn, h, risk):
                         train and p == starter,
                         risk[key] if p == b["bowler"] else 0,
                         groups,
+                        p == b["bowler"],
+                        n > 0
+                        and len(s.pair) == 1
+                        and bool(lost(inn["overs"][n - 1]["deliveries"][-1])),
                     )
             clock.observe(b, e, n)
             faced[striker] += int(e[3] != 1)
@@ -181,7 +189,7 @@ def innings_rows(mid, m, i, inn, h, risk):
             break
 
 
-def collect(matches, risk):
+def collect(matches, risk, score_all=False):
     h = DistributionHistory()
     for mid, m in chronological(matches, h.update):
         h.prepare(m)
@@ -198,7 +206,7 @@ def collect(matches, risk):
             continue
         for i, inn in enumerate(m["innings"][:2], 1):
             if not inn.get("super_over") and not inn.get("penalty_runs"):
-                yield from innings_rows(mid, m, i, inn, h, risk)
+                yield from innings_rows(mid, m, i, inn, h, risk, score_all)
 
 
 def probabilities(p, free, events, weights):

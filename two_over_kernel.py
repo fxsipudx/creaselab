@@ -60,18 +60,23 @@ def play(
     strength=0.0,
     trace=None,
     offset=0,
+    recent_table=None,
+    since=12,
 ):
     """Actors 2+ are neutral, with individual faced counts at each end."""
     law = np.empty(7)
     r = w = legal = free = 0
     vacancy = False
     for i in range(6 + MAX_ILLEGAL):
+        active = table
+        if recent_table is not None and (w or since + legal < 12):
+            active = recent_table
         update_law(
-            law, base[min(a, 2)], slopes, legal, r, w, need, balls, free, table[2]
+            law, base[min(a, 2)], slopes, legal, r, w, need, balls, free, active[2]
         )
         if strength:
-            tilt(law, table[2][free], strength)
-        j = sample_event(u[i], law, free, table)
+            tilt(law, active[2][free], strength)
+        j = sample_event(u[i], law, free, active)
         e = table[0][j]
         illegal = e[3]
         if illegal and i - legal == MAX_ILLEGAL:
@@ -128,6 +133,8 @@ def simulate(
     state,
     environments=None,
     wickets=None,
+    recent_table=None,
+    since=12,
 ):
     """B/C share opening proxies. D/E share surviving ends and exposures."""
     if not len(random) or len(random) % 2 or random.shape[1] != 27:
@@ -171,6 +178,9 @@ def simulate(
             fb,
             0.0 if environments is None else environments[i, 0],
             trace,
+            0,
+            recent_table,
+            since,
         )
         if r < 0:
             continue
@@ -218,6 +228,9 @@ def simulate(
                 0.0 if environments is None else environments[i, arm + 1],
                 trace,
                 6,
+                recent_table,
+                # Any over-one wicket stays recent for all of over two.
+                0 if w else since + 6,
             )
             if dr >= 0:
                 if wickets is not None:
