@@ -25,7 +25,7 @@ from study_io import sha256
 
 
 def conversion_data(matches):
-    totals = defaultdict(lambda: np.zeros((3, 6, 4)))
+    totals = defaultdict(lambda: np.zeros((3, 6, 6)))
     for _, m in matches:
         year = int(m["info"]["dates"][0][:4])
         for inn, over, ball in cricket.balls(m):
@@ -36,16 +36,19 @@ def conversion_data(matches):
                 w["kind"] not in ("retired hurt", "retired not out")
                 for w in ball.get("wickets", [])
             )
+            runs = ball["runs"]["total"]
             totals[year][phase(over), RECODE[outcome(ball)]] += (
-                ball["runs"]["total"],
+                runs,
                 dismissals,
                 legal,
                 1,
+                runs**2,
+                runs * legal,
             )
     return totals
 
 
-def models(matches, keys, data, reference):
+def models(matches, keys, data, reference, *, moments=None):
     years = np.repeat([r["year"] for r in keys], [r["n"] for r in keys])
     x = np.column_stack(
         (
@@ -72,7 +75,9 @@ def models(matches, keys, data, reference):
         events = sum(totals[t] for t in range(year - 6, year))
         if (events[:, :, 3] == 0).any():
             raise ValueError("Empty phase/class conversion")
-        conversion = events[:, :, :3] / events[:, :, 3:]
+        conversion = events[:, :, :3] / events[:, :, 3:4]
+        if moments is not None:
+            moments[year] = events[:, :, [0, 2, 4, 5]] / events[:, :, 3:4]
         hazard = events[:, :, 1].sum(axis=1) / events[:, :, 2].sum(axis=1)
         result[year] = (
             scaler,
@@ -129,7 +134,7 @@ def plans(eligible, saved):
     return result
 
 
-def forecast(match, f, plan, profile, model, par, table, wicket_table):
+def forecast(match, f, plan, profile, model, par, table, wicket_table, *, moments=None):
     first = opportunity.batting_first(f)
     other = next(t for t in f["teams"] if t != first)
     state = State(first, [list(f["xi"][t]) for t in (first, other)])
@@ -139,7 +144,11 @@ def forecast(match, f, plan, profile, model, par, table, wicket_table):
     def predict():
         left = 120 - state.legal
         base = np.array([table[left, state.wickets], wicket_table[left, state.wickets]])
-        effects = contribution(state, plan, profile, model, par)
+        effects = contribution(state, plan, profile, model, par, moments=moments)
+        extra = {}
+        if moments is not None:
+            extra["variance_excess"] = effects[:, 2].tolist()
+            effects = effects[:, :2]
         estimate = np.maximum(0, base + effects.sum(axis=0))
         estimate[1] = min(estimate[1], 10 - state.wickets)
         return dict(
@@ -149,6 +158,7 @@ def forecast(match, f, plan, profile, model, par, table, wicket_table):
             base=base.tolist(),
             effects=effects.tolist(),
             bridge=estimate.tolist(),
+            **extra,
         )
 
     yield predict()
@@ -161,7 +171,7 @@ def forecast(match, f, plan, profile, model, par, table, wicket_table):
             break
 
 
-def run(matches):
+def run(matches, *, dispersion=False):
     tables, totals = resources(matches)
     eligible = {
         mid
@@ -181,7 +191,8 @@ def run(matches):
         r["id"]: r["B2"]
         for r in json.loads(Path("ablation-results/matches.json").read_text())
     }
-    fitted_models = models(matches, keys, data, reference)
+    moments = {} if dispersion else None
+    fitted_models = models(matches, keys, data, reference, moments=moments)
     metadata = {r["id"]: r for r in keys}
     original = {
         (r["id"], int(r["point"][5:]) * 6): (r["scaled"], r["actual"])
@@ -209,6 +220,7 @@ def run(matches):
                 par,
                 table,
                 wicket_table,
+                moments=moments[year] if dispersion else None,
             )
             for r in predictions:
                 actual = [

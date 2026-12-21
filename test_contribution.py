@@ -85,7 +85,7 @@ class ContributionTest(unittest.TestCase):
         truncated["innings"][0]["overs"] = truncated["innings"][0]["overs"][:6]
         table = np.zeros((121, 11))
 
-        def probe(state, *_):
+        def probe(state, *_, moments=None):
             return np.array([[len(state.pair), len(state.out)], [state.legal, 0]])
 
         def run(match):

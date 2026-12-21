@@ -107,11 +107,24 @@ class State:
         return result
 
 
-def contribution(state, plan, profile, model, par):
+def legal_variance(probabilities, moments):
+    """Variance through the next legal ball under iid fixed-state attempts.
+
+    Columns: E[R], E[legal], E[R^2], E[R * legal] within each class.
+    The renewal reward residual R - mean * legal has mean zero.
+    """
+    runs, legal, squared, joint = (probabilities @ moments).T
+    if np.any(legal <= 0):
+        raise ValueError("No probability of a legal delivery")
+    mean = runs / legal
+    return (squared - 2 * mean * joint + mean**2 * legal) / legal
+
+
+def contribution(state, plan, profile, model, par, *, moments=None):
     """Change one role at a time relative to a zero-residual player."""
     scaler, clf, median, conversion, hazard = model
     allocations = state.allocations(*plan, hazard)
-    effects = np.zeros((2, 2))
+    effects = np.zeros((2, 2 if moments is None else 3))
     for role, stage in zip(*np.nonzero(allocations.sum(axis=2))):
         players = state.participants(role)
         weights = allocations[role, stage, : len(players)]
@@ -134,5 +147,8 @@ def contribution(state, plan, profile, model, par):
         neutral[:, 14:] = 0
         p = clf.predict_proba(scaler.transform(np.vstack((x, neutral))))
         actual, reference = np.split(legal_rates(p, conversion[stage]), 2)
-        effects[role] += weights @ (actual - reference)
+        effects[role, :2] += weights @ (actual - reference)
+        if moments is not None:
+            var, neutral_var = np.split(legal_variance(p, moments[stage]), 2)
+            effects[role, 2] += weights @ (var - neutral_var)
     return effects
