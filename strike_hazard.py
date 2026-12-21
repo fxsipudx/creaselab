@@ -7,7 +7,8 @@ from pathlib import Path
 from zlib import crc32
 
 import numpy as np
-from scipy.special import logit
+from scipy.optimize import brentq
+from scipy.special import expit, logit
 from sklearn.linear_model import LogisticRegression
 from threadpoolctl import threadpool_limits
 
@@ -138,13 +139,15 @@ def summarize(games):
     scores = np.stack([v[1] for v in games.values()]) / n[:, None, None]
     draws = bootstrap(games).astype(float)
     result = dict(matches=len(n), n=int(n.sum()))
-    # Original, rule-aware joint, calibrated and independent.
+    # Original/J/K/H, optionally followed by HK. Keep prior contrasts intact.
     delta = scores[:, [1, 3, 3], :3] - scores[:, [0, 1, 2], :3]
+    if scores.shape[1] == 5:
+        delta = np.concatenate((delta, scores[:, 4:5, :3] - scores[:, 1:4, :3]), axis=1)
     for key, w in (("match", np.ones_like(n)), ("exposure", n)):
         samples = (draws @ (delta.reshape(len(n), -1) * w[:, None])) / (draws @ w)[
             :, None
         ]
-        lo, hi = np.quantile(samples, [0.025, 0.975], axis=0).reshape(2, 3, 3)
+        lo, hi = np.quantile(samples, [0.025, 0.975], axis=0).reshape(2, -1, 3)
         result[key] = dict(
             scores=np.average(scores, axis=0, weights=w).tolist(),
             change=np.average(delta, axis=0, weights=w).tolist(),
@@ -163,16 +166,32 @@ def panels(year):
     return ("all", "old" if year < 2022 else "modern")
 
 
-def deliveries(matches, controls, rules):
+def nested_fit(history, year):
+    eta, recent, out = np.concatenate([history[y] for y in range(2014, year)]).T
+    offsets = []
+    for flag in (0, 1):
+        ix = recent == flag
+        logits = eta[ix]
+        total = out[ix].sum()
+        # Unit ridge gives a strictly increasing score, bracketed by +/- n.
+        n = len(logits)
+        if not n:
+            raise ValueError("Empty calibration stratum")
+        offsets.append(brentq(lambda a: expit(logits + a).sum() - total + a, -n, n))
+    return tuple(offsets)
+
+
+def deliveries(matches, controls, rules, nested=None):
     risk, _ = risk_sets(matches)
     rows = list(collect(matches, risk, score_all=True))
     fits = {}
     groups = defaultdict(dict)
-    for year in range(2018, 2027):
+    history = {}
+    for year in range(2014 if nested is not None else 2018, 2027):
         train = [r for r in rows if r.year < year and r.train]
         test = [r for r in rows if r.year == year and r.announced]
         counts = Counter(r.outcome for r in train)
-        if year < 2022 and counts[MERGED] != rules[year]["merged"]:
+        if 2018 <= year < 2022 and counts[MERGED] != rules[year]["merged"]:
             raise ValueError("Catch population mismatch")
         x = np.stack([r.x[: -WIDTHS[-1]] for r in train])
         z = np.stack([r.x[: -WIDTHS[-1]] for r in test])
@@ -190,17 +209,26 @@ def deliveries(matches, controls, rules):
             binary.decision_function(scale.transform(z)),
             atol=1e-10,
         )
+        free = z[:, -1].astype(int)
+        out = actual[:, 5] != 0
+        eta = z @ slope + fits[year][1]
+        recent = np.array([int(bool(r.groups)) for r in test])
+        if nested is not None:
+            if year >= 2018:
+                nested[year] = nested_fit(history, year)
+            history[year] = np.column_stack((eta, recent, out))[free == 0]
+            if year < 2018:
+                continue
         events, weights = kernel(counts)
         p = joint.predict_proba(scale.transform(z))
-        free = z[:, -1].astype(int)
         _, q, _ = probabilities(p, free, events, weights)
-        out = actual[:, 5] != 0
-        shift = np.where(free, 0, z @ slope + fits[year][1] - logit(q))
-        offsets = np.array(controls["coefs"][str(year)][1])[
-            [int(bool(r.groups)) for r in test]
-        ]
+        shift = np.where(free, 0, eta - logit(q))
+        offsets = np.array(controls["coefs"][str(year)][1])[recent]
+        shifts = [np.zeros(len(test)), offsets, shift]
+        if nested is not None:
+            shifts.append(shift + np.where(free, 0, np.array(nested[year])[recent]))
         values = []
-        for a in (np.zeros(len(test)), offsets, shift):
+        for a in shifts:
             classes, h, mean = adjusted(p, free, events, weights, a)
             values.append(
                 np.column_stack(
@@ -236,7 +264,7 @@ def deliveries(matches, controls, rules):
     return fits, result
 
 
-def forecast(key, args, rule, age, coefs):
+def forecast(key, args, rule, age, coefs, nested=None):
     u = np.random.default_rng(crc32(repr(key).encode())).random((8192, 27))
     table = catch_table(args[0], rule["fraction"])
     joint = [
@@ -245,12 +273,12 @@ def forecast(key, args, rule, age, coefs):
     ]
     joint[0] = table
 
-    def draw(params, recent=None):
+    def draw(params, recent=None, hazard_offsets=(0.0, 0.0)):
         trace = np.empty((len(u), 3), dtype=np.int64)
         audit = np.empty((len(u), 26), dtype=np.int16)
-        counts = simulate(u, *params, np.zeros((len(u), 2)), trace, recent, age, audit)[
-            0
-        ]
+        counts = simulate(
+            u, *params, np.zeros((len(u), 2)), trace, recent, age, audit, hazard_offsets
+        )[0]
         total = counts.sum(axis=(0, 1))
         details = tally(trace, audit, len(params[-2]))[2]
         return total / total.sum(), details[3:5], 1 - total.sum() / len(u)
@@ -261,10 +289,13 @@ def forecast(key, args, rule, age, coefs):
         [shifted_table(table, coefs[0]), *joint[1:]], shifted_table(table, coefs[1])
     )
     hazard = draw([table, *args[1:]])
-    return [np.stack(v) for v in zip(original, corrected, calibrated, hazard)]
+    arms = [original, corrected, calibrated, hazard]
+    if nested is not None:
+        arms.append(draw([table, *args[1:]], hazard_offsets=nested))
+    return [np.stack(v) for v in zip(*arms)]
 
 
-def rollout(matches, ref, controls, rules, fits):
+def rollout(matches, ref, controls, rules, fits, nested=None):
     groups = defaultdict(dict)
     pending = deque()
     index = dict(matches)
@@ -278,8 +309,8 @@ def rollout(matches, ref, controls, rules, fits):
             (
                 metrics(pmfs, y),
                 detail,
-                np.tile(actual, (4, 1)),
-                np.full(4, y.wickets >= 2),
+                np.tile(actual, (len(pmfs), 1)),
+                np.full(len(pmfs), y.wickets >= 2),
             )
         )
         for g in panels(year):
@@ -299,6 +330,7 @@ def rollout(matches, ref, controls, rules, fits):
                 rules[year],
                 since_wicket(overs, n),
                 controls["coefs"][str(year)][1],
+                None if nested is None else nested[year],
             )
             if not pending or pending[-1][0] != year:
                 print("paths", year, flush=True)

@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Does calibrating independent dismissal odds help?](docs/research/nested-hazard.md) | HK improved two-over 2+ loss vs K under both weightings but passed only 4/8 primary checks. Retrospective branch closed without promotion. |
 | [IPL catch handoff and separate dismissal risk](docs/research/strike-hazard.md) | Pre-2022 entrant share moved from 86.47% to 60.12% vs 60.25% observed. Catch Brier did not beat a coin flip. Separate hazard failed advancement. |
 | [Are simulated repeat-wicket opportunities excessive?](docs/research/state-occupancy.md) | No excess in the pooled point estimate. Within-state rates contribute +2.047 points, exposure -.287. Catch strike mismatches concentrate before IPL 2022. |
 | [Do announced replacement profiles fix vacancy forecasts?](docs/research/vacancy.md) | Better broad wicket log loss, but inconclusive by match on the primary vacancy subset. Overall repeat frequency barely changed. |

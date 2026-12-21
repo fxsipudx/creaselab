@@ -86,6 +86,7 @@ def play(
     prior=0,
     slot0=0,
     slot1=1,
+    hazard_offsets=(0.0, 0.0),
 ):
     """Actors 2+ are neutral, with individual faced counts at each end."""
     law = np.empty(7)
@@ -105,6 +106,7 @@ def play(
             remaining = max(0, need - r)
             eta = (
                 base[min(a, 2), 7]
+                + hazard_offsets[1 if w or since + legal < 12 else 0]
                 + c[0] * legal
                 + c[1] * r
                 + c[2] * w
@@ -182,6 +184,7 @@ def simulate(
     recent_table=None,
     since=12,
     audit=None,
+    hazard_offsets=(0.0, 0.0),
 ):
     """B/C share opening proxies. D/E share surviving ends and exposures."""
     if not len(random) or len(random) % 2 or random.shape[1] != 27:
@@ -234,6 +237,7 @@ def simulate(
             recent_table,
             since,
             record,
+            hazard_offsets=hazard_offsets,
         )
         if r < 0:
             continue
@@ -290,6 +294,7 @@ def simulate(
                 w,
                 x,
                 y,
+                hazard_offsets,
             )
             if dr >= 0:
                 if wickets is not None:
