@@ -33,6 +33,12 @@ class Over:
     wicket: bool
 
 
+def performance_rates(stats, band):
+    return np.r_[
+        stats[:, 1:].sum(axis=0) / (100 + stats[:, 0].sum()), band_rates(stats, band)
+    ]
+
+
 def features(h, s, starter, exact, rest):
     band = phase(s.n)
     vacancy = len(s.pair) == 1
@@ -65,7 +71,7 @@ def features(h, s, starter, exact, rest):
         rest,
     ]
     local = band_rates(stats, band)
-    performance = np.r_[stats[:, 1:].sum(axis=0) / (100 + total), local]
+    performance = performance_rates(stats, band)
     interactions = np.r_[local * (band == 2), local * (faced[0] == 0)]
     return base, batting, role, performance, interactions
 

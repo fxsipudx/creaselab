@@ -21,6 +21,8 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Does preserving death-over order help?](docs/research/death-order.md) | No supported MSE gain for predicted slots or connected order. Connected ordered vs mean -.256 [-.644,+.132]. |
+| [Can other leagues fill sparse IPL histories?](docs/research/death-order.md#limited-ipl-history-coverage-but-no-adoption) | Covered 365/604 starts; no reliable gain vs IPL-only performance. SMAT provided the broadest coverage. |
 | [Does announced bowler performance add to role?](docs/research/announced-bowler.md) | Yes for next-over runs: MSE -.128 [-.206,-.053] across 8,221 IPL overs. Wicket gain unresolved. No action ranking. |
 | [Would actual bowling assignments fix scoring?](docs/research/deployment-oracle.md) | No supported overall gain vs predicted deployment. After 15 both identity oracles improved on deployment but lost to the scoreboard. |
 | [Does better deployment prediction improve remaining runs?](docs/research/deployment-runs.md) | No supported improvement on 1,773 IPL checkpoints. Behavioral vs role-only MSE +.236 [-2.217,+2.770]. No action pricing. |
