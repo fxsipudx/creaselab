@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Can we forecast starter opportunity?](docs/research/opportunity.md) | Relative ranks improved phase shares but not materially the ball counts. Bowling totals often exceeded 24. |
 | [Which player rates repeat?](docs/research/player-persistence.md) | Bowling boundary suppression repeated more than credited wickets in six archives. This is not a half-life estimate. |
 | [Which in-play model?](SCOREBOARD_V2.md) | Keep frozen v1. The simpler revision improved early calibration but lost on pooled loss. |
 | [Does rescaling resources help?](docs/research/resource-level.md) | Lower run RMSE and winner loss, but most of the winner gain came from 2026. No promotion. |
