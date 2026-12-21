@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Does better deployment prediction improve remaining runs?](docs/research/deployment-runs.md) | No supported improvement on 1,773 IPL checkpoints. Behavioral vs role-only MSE +.236 [-2.217,+2.770]. No action pricing. |
 | [Can we predict later bowling assignments?](docs/research/deployment.md) | Behavioral deployment beat role-only by .01360 Brier on 15,257 later slots. Test remaining-run value separately; no tactical ranking. |
 | [Do legal rotations improve remaining-run forecasts?](docs/research/feasible-reserve.md) | No demonstrated gain over nominal quota (MSE +.186, 95% interval -.144 to +.519). Use rotation constraints for feasibility, not run prices. |
 | [Does calibrating independent dismissal odds help?](docs/research/nested-hazard.md) | HK improved two-over 2+ loss vs K under both weightings but passed only 4/8 primary checks. Retrospective branch closed without promotion. |

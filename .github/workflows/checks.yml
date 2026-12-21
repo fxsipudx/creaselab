@@ -34,4 +34,4 @@ jobs:
             test_over_scenarios test_state_response test_over_kernel test_over_dependence test_dynamic_over \
             test_first_par test_innings_split test_remaining_depth test_feasible_reserve test_two_over_panel test_two_over \
             test_two_over_persistence test_repeat_wickets test_post_wicket test_hazard_calibration \
-            test_vacancy test_state_occupancy test_strike_hazard test_nested_hazard test_deployment
+            test_vacancy test_state_occupancy test_strike_hazard test_nested_hazard test_deployment test_deployment_runs

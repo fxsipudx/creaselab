@@ -102,7 +102,7 @@ def training_row(row, actual):
     return x[eligible], names.index(actual)
 
 
-def panel(matches):
+def panel(matches, first_test=2018):
     h = History()
     training = defaultdict(list)
     tests = defaultdict(list)
@@ -124,7 +124,7 @@ def panel(matches):
             row = start(mid, year, s, field, h, spells)
             # These labels never travel to the path generator.
             labels = tuple(ids[o["deliveries"][0]["bowler"]] for o in overs[s.n : 20])
-            if year >= 2018 and s.n in CUTOFFS:
+            if year >= first_test and s.n in CUTOFFS:
                 tests[year].append((row, labels))
             if labels:
                 example = training_row(row, labels[0])

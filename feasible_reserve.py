@@ -71,6 +71,11 @@ def reserve(h, s, field):
             break
     else:
         raise ValueError("No rotation even with active XI")
+    shift = np.abs(loadings[1] - loadings[0]).sum() / 2
+    return phase_features(h, s, players, loadings), expanded, shift
+
+
+def phase_features(h, s, players, loadings):
     stats = np.stack([h.residuals["bowl", p][1:] for p in players])
     n = stats[:, :, :1]
     used = np.broadcast_to(
@@ -81,15 +86,17 @@ def reserve(h, s, field):
         np.einsum("abc,bcd->acd", loadings, quality)
         / np.array([max(1, 15 - s.n), 5])[:, None]
     )
-    shift = np.abs(loadings[1] - loadings[0]).sum() / 2
-    return features.reshape(2, -1), expanded, shift
+    return features.reshape(len(loadings), -1)
 
 
 def predict(train, test):
     def design(rows):
         base = np.array([r.blocks[0] for r in rows])
         extra = np.stack([r.blocks[-1][0] for r in rows])
-        return [base, *[np.column_stack((base, extra[:, i])) for i in range(2)]]
+        return [
+            base,
+            *[np.column_stack((base, block)) for block in extra.transpose(1, 0, 2)],
+        ]
 
     y = [r.outcome - r.resource for r in train]
     offset = np.array([r.resource for r in test])
