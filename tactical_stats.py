@@ -5,14 +5,11 @@ import json
 import math
 import statistics
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 
-ERAS = {
-    "bbl": ("Big Bash League", "2020-12-10"),
-    "ipl": ("Indian Premier League", "2023-03-31"),
-}
+from tactical_rules import profile
 
 
 def rate(events):
@@ -40,12 +37,12 @@ def lost(ball):
 
 
 def example(data, match):
-    name, start = ERAS[data["league"]]
+    rules = profile(data["league"], data["date"])
     info = match["info"]
     dates = info["dates"]
     if not (
-        info["event"]["name"] == name
-        and start <= dates[0] <= dates[-1] < data["date"]
+        info["event"]["name"] == rules.event
+        and rules.history_from <= dates[0] <= dates[-1] < data["date"]
         and info["overs"] == 20
         and info["balls_per_over"] == 6
         and not info["outcome"].get("method")
@@ -96,7 +93,7 @@ def example(data, match):
     # Winning early counts as meeting pace even in a partial final over.
     met = runs * (20 - n) >= remaining
     group = "all"
-    if data["league"] == "bbl" and n >= 10:
+    if rules.surge_from and n + 1 >= rules.surge_from:
         pp = chase.get("powerplays", [])
         starts = [int(p["from"]) for p in pp if p["type"] == "batting"]
         if len(starts) != 1 or not 10 <= starts[0] <= 18:
@@ -129,7 +126,11 @@ def summarize(rows):
 
 
 def evidence(data, archive):
+    rules = profile(data["league"], data["date"])
     groups = defaultdict(list)
+    seasons = defaultdict(Counter)
+    available = Counter()
+    years = set()
     seen = set()
     with zipfile.ZipFile(archive) as z:
         for filename in z.namelist():
@@ -138,13 +139,30 @@ def evidence(data, archive):
             if filename in seen:
                 raise ValueError("Duplicate match ID")
             seen.add(filename)
-            row = example(data, json.loads(z.read(filename)))
+            match = json.loads(z.read(filename))
+            info = match["info"]
+            if info["event"]["name"] != rules.event:
+                raise ValueError(f"Expected a {rules.event} archive")
+            if (
+                not rules.history_from
+                <= info["dates"][0]
+                <= info["dates"][-1]
+                < data["date"]
+            ):
+                continue
+            season = str(info["season"])
+            available[season] += 1
+            years.add(int(info["dates"][0][:4]))
+            row = example(data, match)
             if row is not None:
                 group, values = row
                 groups[group].append(values)
+                seasons[group][season] += 1
+    if not seen:
+        raise ValueError("Empty tactical archive")
     surge = data["surge"]
     unknown = groups.get("unknown", [])
-    if data["league"] == "bbl" and data["completed"] >= 10:
+    if rules.surge_from and data["completed"] + 1 >= rules.surge_from:
         n = data["completed"]
         if surge == "unused":
             groups = {k: groups[k] for k in ("start_now", "not_started")}
@@ -160,8 +178,15 @@ def evidence(data, archive):
     rows = [v for pool in groups.values() for v in pool]
     return dict(
         archive_sha256=hashlib.sha256(Path(archive).read_bytes()).hexdigest(),
-        since=ERAS[data["league"]][1],
+        since=rules.history_from,
         before=data["date"],
+        prior_archive_matches_by_season=dict(sorted(available.items())),
+        matched_by_season=dict(
+            sorted(sum((seasons[k] for k in groups), Counter()).items())
+        ),
+        missing_calendar_years=sorted(
+            set(range(int(rules.history_from[:4]), int(data["date"][:4]))) - years
+        ),
         matching="Same over, +/-1 wicket and +/-1 required run per over; each chase uses its own pace.",
         overall=summarize(rows),
         by_surge={k: summarize(v) for k, v in groups.items() if k != "all"},

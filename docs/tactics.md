@@ -1,9 +1,43 @@
 # Two-sided chase planner
 
-Exploratory, read-only statistics for regulation BBL 16 and IPL 2026 chases
+Exploratory, read-only statistics for regulation T20 chases
 at completed overs 6 through 19. This is not an optimized win policy.
 It cannot issue forecasts or modify the ledger. It does not infer which
 players are fit or whether a Surge has been called.
+
+## Supported profiles
+
+Choose `league` and the local fixture `date`. The planner returns the
+rules version and rejects dates outside the following season windows.
+These are not fixture calendars. Historical cutoffs are separate from
+the supported season and from the annual scoreboard artifact year.
+
+| League | Window (inclusive) | Opening overs | Evidence since |
+| --- | --- | ---: | --- |
+| `ipl` IPL 2026 | 2026-03-28 to 2026-05-31 | 6 | 2023-03-31 |
+| `bbl` BBL 16 | 2026-12-12 to 2027-01-26 | 4 | 2020-12-10 |
+| `psl` PSL 11 | 2026-03-26 to 2026-05-03 | 6 | 2023-02-13 |
+| `cpl` CPL 2026 | 2026-08-07 to 2026-09-20 | 6 | 2025-08-14 |
+| `sma` SMAT 2026/27 | 2026-11-14 to 2026-12-06 | 6 | 2024-11-23 |
+
+All profiles assume a maximum of four overs per bowler and no consecutive
+overs. Only BBL includes the floating Power Surge. A January BBL fixture
+still requires an approved 2027 artifact. No 2027 IPL rules are assumed.
+These profiles implement only the constraints used by this chase planner,
+not complete competition laws, substitution decisions or automatic timers.
+
+References: [IPL playing conditions](https://www.iplt20.com/playing-conditions),
+[PSL 11 conditions](https://www.pcb.com.pk/downloads/Playing%20Conditions%20PSL%2011%202026.pdf),
+[PSL team nomination](https://www.pcb.com.pk/press-release-detail/update-on-hbl-psl-11-playing-conditions.html),
+[CPL 2025 change](https://wp.cplt20.com/news/cpl-to-adopt-icc-t20-international-playing-conditions/),
+[CPL fixtures](https://www.cplt20.com/news/16839),
+[SMAT schedule](https://www.bcci.tv/news/article/big-names-bigger-challenges-intense-action-smat-2026-27-is-here)
+and [SMAT Impact Player removal](https://www.cricbuzz.com/cricket-news/132021/bcci-does-away-with-impact-player-rule-in-smat-cricbuzzcom).
+The PSL history window is a recency choice, not a claim of identical
+rules. SMAT uses the common T20 rotation assumptions and archive-observed
+Powerplay; confirm match-specific restrictions with the on-field officials.
+
+## Example
 
 Example `situation.json` (synthetic player identifiers):
 
@@ -32,9 +66,10 @@ wicket rate. Each observed over lists every bowler involved, once.
 Split overs consume a quota slot for each; all are blocked next over.
 
 For BBL supply `unused`, `unknown`, or the actual 1-based first Surge
-over (including an announced next over). For IPL use `none`. Supply
+over (including an announced next over). For all other profiles use `none`. Supply
 `penalty_outside` as the observed outside-circle cap **before** applying
-Surge restrictions: 5 normally, 2 after BBL 16 timer expiry, null if
+Surge restrictions: 5 normally, 2 after BBL 16 timer expiry, 4 for a
+confirmed four-outside restriction in the other leagues, null if
 unknown. Assume it persists until updated. Check current regulations
 and signals; no timer or weather is simulated. See Cricket Australia on
 [BBL 16 roles and Surge](https://www.cricket.com.au/news/4588261) and
@@ -42,10 +77,17 @@ and signals; no timer or weather is simulated. See Cricket Australia on
 
 ## Historical evidence
 
-The CLI requires the local league Cricsheet ZIP (`--archive` to override).
+The CLI requires the local league Cricsheet ZIP (`--archive` overrides
+both descriptive evidence and the optional selection model). Wrong-event
+archives are rejected. `prior_archive_matches_by_season` counts records
+in the date range before state filters; `matched_by_season` counts the
+actual statistical sample. `missing_calendar_years` flags empty years
+before the fixture year, not missing games within a year. The local SMAT
+archive lacks 2025/26, so its 2026 replay artifact is not a current
+production pin. Do not fill gaps with data from other competitions.
 One prior match contributes at most one next over. Use only games ending
-before the fixture date, BBL since 10 December 2020 and IPL since 31 March
-2023, with a 20-over target and no recorded result method. These are broad
+before the fixture date, within the profile history period, with a 20-over
+target and no recorded result method. These are broad
 rule eras, not identical conditions. Match the same completed over, within
 one wicket and one run per over of the required rate. These bands are
 descriptive choices, not fitted or validated cutoffs. No venue, batter,

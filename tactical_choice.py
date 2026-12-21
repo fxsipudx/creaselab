@@ -11,12 +11,12 @@ from over_data import History, charge, snapshot, stream
 from over_study import choice
 
 
-def forecast(league, day, score, lost, target, overs):
+def forecast(league, day, score, lost, target, overs, *, archive=None):
     """Use observed chase deliveries only; all player names must be registry IDs."""
     year = date.fromisoformat(day).year
     matches = [
         (mid, m)
-        for mid, m in load(f"{league}_json.zip")
+        for mid, m in load(archive or f"{league}_json.zip")
         if m["info"]["dates"][-1] < day
     ]
     history = History()

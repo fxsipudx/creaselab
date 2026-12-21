@@ -1,11 +1,16 @@
 import itertools
+import json
+import tempfile
 import unittest
+import zipfile
+from pathlib import Path
 from unittest.mock import patch
 
 from tactics import advise, rotation
 from tactical_choice import forecast
 from tactical_rotation import plans
-from tactical_stats import example, summarize
+from tactical_rules import profile
+from tactical_stats import evidence, example, summarize
 from test_over import match
 
 
@@ -56,7 +61,7 @@ class TacticalTest(unittest.TestCase):
         self.assertEqual(example(data, game)[1], (6, False, True, False))
         for change in [
             dict(date="2026-12-20"),
-            dict(league="ipl"),
+            dict(league="ipl", date="2026-04-18"),
             dict(wickets=2),
             dict(target=131),
         ]:
@@ -83,6 +88,79 @@ class TacticalTest(unittest.TestCase):
         low, high = result["any_dismissal"]["wilson95"]
         self.assertLess(low, 2 / 3)
         self.assertGreater(high, 2 / 3)
+
+    def test_regulation_profiles_and_season_limits(self):
+        for league, day, version in (
+            ("psl", "2026-04-10", "PSL11"),
+            ("cpl", "2026-08-07", "CPL2026"),
+            ("sma", "2026-12-06", "SMAT2026/27"),
+        ):
+            with self.subTest(league=league):
+                data = dict(
+                    fixture(), league=league, date=day, surge="none", penalty_outside=4
+                )
+                model = Model()
+                model.league = league
+                report = advise(data, model)
+                self.assertEqual(report["rules_version"], version)
+                self.assertEqual(
+                    report["scenarios"]["regulation"]["next_outside_cap"], 4
+                )
+                self.assertNotIn("surge", report["batting"])
+                for change in (
+                    dict(surge="unused"),
+                    dict(date="2026-01-01"),
+                    dict(penalty_outside=2),
+                ):
+                    with self.assertRaises(ValueError):
+                        advise(dict(data, **change), model)
+        self.assertEqual(profile("bbl", "2027-01-26").version, "BBL16")
+        for league, day in (
+            ("bbl", "2027-01-27"),
+            ("ipl", "2027-04-18"),
+            ("other", "2026-04-18"),
+        ):
+            with self.assertRaises(ValueError):
+                profile(league, day)
+
+    def test_smat_archive_gap_and_cutoff(self):
+        data = dict(
+            fixture(),
+            league="sma",
+            date="2026-11-18",
+            score=60,
+            target=120,
+            wickets=0,
+            surge="none",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "sma.zip"
+            with zipfile.ZipFile(archive, "w") as z:
+                for day in ("2023-11-04", "2024-12-10", "2026-11-18", "2026-11-19"):
+                    game = match(day)
+                    game["info"].update(
+                        event=dict(name="Syed Mushtaq Ali Trophy"),
+                        season=day[:4],
+                        overs=20,
+                        balls_per_over=6,
+                        outcome=dict(winner="A"),
+                    )
+                    chase = game["innings"][0]
+                    chase.update(
+                        team="A",
+                        target=dict(overs=20, runs=120),
+                        overs=[
+                            dict(o, over=i) for i, o in enumerate(chase["overs"] * 2)
+                        ],
+                    )
+                    game["innings"] = [{}, chase]
+                    z.writestr(day + ".json", json.dumps(game))
+            r = evidence(data, archive)
+            self.assertEqual(r["missing_calendar_years"], [2025])
+            self.assertEqual(r["matched_by_season"], {"2024": 1})
+            self.assertEqual(r["overall"]["eventual_chase_won"]["fraction"], 1)
+            with self.assertRaisesRegex(ValueError, "archive"):
+                evidence(fixture(), archive)
 
     def test_both_sides_same_state(self):
         r = advise(fixture(), Model())

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from scoreboard_artifact import load_artifact
 from tactical_rotation import plans, priority
+from tactical_rules import profile
 from tactical_stats import evidence
 
 
@@ -39,22 +40,6 @@ def leverage(model, completed, score, lost, target):
     )
 
 
-def windows(league, n, surge):
-    if league == "ipl":
-        if surge != "none":
-            raise ValueError("IPL has no Power Surge")
-        return {"regulation": set()}
-    if surge == "unknown":
-        return {"unknown": None}
-    if surge == "unused":
-        if n >= 19:
-            raise ValueError("Confirm the actual Surge start")
-        return {f"start_{s}": {s, s + 1} for s in range(max(11, n + 1), 20)}
-    if type(surge) is not int or not 11 <= surge <= min(n + 1, 19):
-        raise ValueError("Supply the observed or announced Surge start over")
-    return {"announced": {s for s in (surge, surge + 1) if s > n}}
-
-
 def rotation(used, last, strike, n, restricted):
     schedules = plans(used, last, strike, n, restricted)
     if not schedules:
@@ -77,11 +62,7 @@ def advise(data, model, archive=None):
     league, day = data["league"], date.fromisoformat(data["date"])
     if league != model.league or day.year != model.year:
         raise ValueError("Artifact mismatch")
-    if not (
-        (league == "bbl" and date(2026, 12, 12) <= day <= date(2027, 1, 26))
-        or (league == "ipl" and day.year == 2026)
-    ):
-        raise ValueError("Only BBL16 and IPL 2026 rules are supported")
+    rules = profile(league, data["date"])
     n, score, lost, target = (
         data[k] for k in ("completed", "score", "wickets", "target")
     )
@@ -130,12 +111,8 @@ def advise(data, model, archive=None):
             if pid in used:
                 used[pid] += 1
     restriction = data["penalty_outside"]
-    if restriction is not None and (
-        type(restriction) is not int or not 2 <= restriction <= 5
-    ):
-        raise ValueError("Use the observed fielding cap or null if unknown")
     scenarios = {}
-    for key, surge in windows(league, n, data["surge"]).items():
+    for key, surge in rules.windows(n, data["surge"], restriction).items():
         if (surge is None and restriction != 2) or restriction is None:
             # Eligibility is known even when field placement is not.
             schedules = plans(used, last, strike, n, set())
@@ -182,7 +159,7 @@ def advise(data, model, archive=None):
             advice=(
                 "Only one window remains."
                 if len(starts) == len(scenarios) == 1
-                else "No timing advantage on quotas alone. Choose with the settled pair and field in mind."
+                else "No timing advantage on quotas alone."
                 if len(starts) == len(scenarios)
                 else "These windows reduce maximum strike coverage under the supplied tier, not necessarily runs conceded."
             ),
@@ -218,6 +195,8 @@ def advise(data, model, archive=None):
         batting["met_pace_without_loss"] = stats["overall"]["batting_met_pace_no_loss"]
         bowling["held_below_pace"] = stats["overall"]["bowling_held_below_pace"]
     return dict(
+        rules_version=rules.version,
+        opening_powerplay_overs=rules.opening_overs,
         batting=batting,
         bowling=bowling,
         scenarios=scenarios,
@@ -249,7 +228,8 @@ def main():
         data["league"],
         date.fromisoformat(data["date"]).year,
     )
-    report = advise(data, model, args.archive or Path(data["league"] + "_json.zip"))
+    archive = args.archive or Path(data["league"] + "_json.zip")
+    report = advise(data, model, archive)
     if args.prefix:
         overs = json.loads(args.prefix.read_bytes())
         if len(overs) != data["completed"] or any(
@@ -264,6 +244,7 @@ def main():
             data["wickets"],
             data["target"],
             overs,
+            archive=archive,
         )
     print(json.dumps(report, indent=2, allow_nan=False))
 
