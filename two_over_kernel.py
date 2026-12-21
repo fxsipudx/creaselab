@@ -44,7 +44,23 @@ def tilt(law, allowed, strength):
 
 
 @njit
-def play(u, base, slopes, table, balls, need, stop, left, a, b, fa, fb, strength=0.0):
+def play(
+    u,
+    base,
+    slopes,
+    table,
+    balls,
+    need,
+    stop,
+    left,
+    a,
+    b,
+    fa,
+    fb,
+    strength=0.0,
+    trace=None,
+    offset=0,
+):
     """Actors 2+ are neutral, with individual faced counts at each end."""
     law = np.empty(7)
     r = w = legal = free = 0
@@ -65,6 +81,8 @@ def play(u, base, slopes, table, balls, need, stop, left, a, b, fa, fb, strength
         r += e[1]
         vacancy = e[5] != 0
         if vacancy:
+            if trace is not None and trace[0] == -1:
+                trace[0] = offset + legal - int(not illegal)
             w += 1
             if e[5] == 1:
                 a, fa = 2, 0
@@ -109,6 +127,7 @@ def simulate(
     fixed,
     state,
     environments=None,
+    wickets=None,
 ):
     """B/C share opening proxies. D/E share surviving ends and exposures."""
     if not len(random) or len(random) % 2 or random.shape[1] != 27:
@@ -120,12 +139,20 @@ def simulate(
     n, score, lost, need, opening, f0, f1 = state
     limit = 2 * (6 + MAX_ILLEGAL) * table[0][:, 1].max() + 1
     arms = 4 if environments is None else environments.shape[1] - 1
+    if wickets is not None and (arms != 1 or wickets.shape != (len(random), 3)):
+        raise ValueError(
+            "Wicket traces require a single connected arm and three columns"
+        )
     hist = np.zeros((2, arms, limit, 11))
     marginal = np.zeros((2, limit, 11))
     choices = np.zeros((2, 2, len(fixed)))
     base = np.empty((3, 7))
     for i in range(len(random)):
         u = random[i]
+        trace = None
+        if wickets is not None:
+            trace = wickets[i]
+            trace[:] = -1
         half = i // (len(random) // 2)
         a = opening if opening >= 0 else int(u[0] < 0.5)
         fa, fb = (f0, f1) if a == 0 else (f1, f0)
@@ -143,11 +170,14 @@ def simulate(
             fa,
             fb,
             0.0 if environments is None else environments[i, 0],
+            trace,
         )
         if r < 0:
             continue
         marginal[half, r, w] += 1
         if (need and r >= need) or w + lost == 10:
+            if wickets is not None:
+                wickets[i, 1], wickets[i, 2] = w, w
             for arm in range(arms):
                 hist[half, arm, r, w] += 1
             continue
@@ -186,7 +216,11 @@ def simulate(
                 0,
                 0,
                 0.0 if environments is None else environments[i, arm + 1],
+                trace,
+                6,
             )
             if dr >= 0:
+                if wickets is not None:
+                    wickets[i, 1], wickets[i, 2] = w, w + dw
                 hist[half, arm, r + dr, w + dw] += 1
     return hist, marginal, choices

@@ -55,11 +55,15 @@ class Label:
     stop: str
     split: bool
     miscount: bool
+    first_position: int = -1
+    first_over_falls: int = 0
 
 
 def label(w, overs, ids):
     """Stop on the terminal attempt, not at the end of a recorded over."""
     runs = falls = legal = 0
+    first_position = -1
+    first_over_falls = 0
     second = None
     split = miscount = False
     for i, o in enumerate(overs):
@@ -73,7 +77,12 @@ def label(w, overs, ids):
                     second = p
             split |= p != bowler
             runs += ball["runs"]["total"]
-            falls += lost(ball)
+            outs = lost(ball)
+            if outs and first_position < 0:
+                first_position = legal
+            if legal < 6:
+                first_over_falls += outs
+            falls += outs
             legal += int(not {"wides", "noballs"}.intersection(ball.get("extras", {})))
             miscount |= legal - start > 6
             if w.need is not None and runs >= w.need:
@@ -84,9 +93,29 @@ def label(w, overs, ids):
                 stop = "horizon"
             else:
                 continue
-            return Label(runs, falls, legal, second, stop, split, miscount)
+            return Label(
+                runs,
+                falls,
+                legal,
+                second,
+                stop,
+                split,
+                miscount,
+                first_position,
+                first_over_falls,
+            )
         miscount |= legal - start != 6
-    return Label(runs, falls, legal, second, "archive_end", split, miscount)
+    return Label(
+        runs,
+        falls,
+        legal,
+        second,
+        "archive_end",
+        split,
+        miscount,
+        first_position,
+        first_over_falls,
+    )
 
 
 def windows(matches, exclusions):
