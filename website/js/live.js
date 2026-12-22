@@ -14,11 +14,7 @@
   }
   function many(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
   function over(n) { return Math.floor(n / 6) + (n % 6 ? "." + n % 6 : ""); }
-  function short(name) {
-    var two = { "Super Kings": 1, "Knight Riders": 1, "Super Giants": 1 };
-    var w = name.split(" "), tail = w.slice(-2).join(" ");
-    return two[tail] ? tail : w[w.length - 1];
-  }
+  var short = Balls.short;
   function el(tag, text, cls) {
     var n = document.createElement(tag);
     if (text !== undefined && text !== null) n.textContent = text;
@@ -55,55 +51,13 @@
       return all.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     });
   }
-  function readBalls(items) {
-    var seen = {};
-    return items.filter(function (i) {
-      if (seen[i.sequence] || !i.innings || i.period > 2) return false;
-      seen[i.sequence] = 1;
-      return true;
-    }).sort(function (a, b) { return a.sequence - b.sequence; }).map(function (i) {
-      var person = function (x) {
-        return x && x.athlete && x.athlete.id
-          ? { id: x.athlete.id, name: x.athlete.displayName, runs: x.totalRuns, faced: x.faced } : null;
-      };
-      return {
-        innings: i.period - 1, n: i.innings.balls, score: i.innings.runs, lost: i.innings.wickets,
-        target: i.innings.target || null, limit: i.innings.ballLimit, over: i.over.number,
-        runs: i.scoreValue, out: !!(i.dismissal && i.dismissal.dismissal), team: i.team.displayName,
-        text: i.shortText || "", kind: i.playType.description,
-        striker: person(i.batsman), other: person(i.otherBatsman),
-        bowler: i.bowler && i.bowler.athlete.id
-          ? { id: i.bowler.athlete.id, name: i.bowler.athlete.displayName, overs: i.bowler.overs, conceded: i.bowler.conceded, wickets: i.bowler.wickets } : null
-      };
-    });
-  }
-
   /* ---------- match model ---------- */
   function build(event, items) {
-    var balls = readBalls(items), names = [0, 1].map(function (i) { return side(event, i).team.displayName; });
-    var d = { event: event, balls: balls, state: phase(event), names: names, why: "" };
-    if (!balls.length) return d;
-    d.first = balls[0].team;
-    d.second = names[0] === d.first ? names[1] : names[0];
-    var one = balls.filter(function (b) { return !b.innings; }), two = balls.filter(function (b) { return b.innings; });
-    var end = one[one.length - 1];
-    var text = event.competitions[0].status.summary || "";
-    if (balls.some(function (b) { return b.limit !== 120; }) || (two.length && two[0].target !== end.score + 1) || /DLS|D\/L|reduced|revised/i.test(text)) {
-      d.why = "This match was shortened or had its target revised. The model only knows full 20-over games, so there is no win chance.";
-    }
-    var model = LIVE[S.league];
-    if (!d.why) {
-      balls.forEach(function (b) { b.p = Curve.firstWin(model, b); });
-      d.model = model;
-      d.start = Curve.firstWin(model, { innings: 0, n: 0, score: 0, lost: 0, target: null });
-    }
-    d.closed = two.length > 0 || end.lost >= 10 || end.n >= 120;
-    d.par = end;
-    d.now = balls[balls.length - 1];
-    if (d.closed && !two.length) {
-      d.now = { innings: 1, n: 0, score: 0, lost: 0, target: end.score + 1, team: d.second, limit: 120, over: 0, text: "Innings break" };
-      if (!d.why) d.now.p = Curve.firstWin(model, d.now);
-    }
+    var names = [0, 1].map(function (i) { return side(event, i).team.displayName; });
+    var d = Balls.match(Balls.read(items), names, LIVE[S.league], Curve, event.competitions[0].status.summary);
+    d.event = event; d.state = phase(event); d.league = S.league; d.day = event.date.slice(0, 10);
+    if (!d.balls.length) return d;
+    d.said = Friend.talk(d, FRIEND, { short: short, start: Balls.chaseStart(Curve), evidence: Engine.evidence });
     var w = event.competitions[0].competitors.filter(function (c) { return String(c.winner) === "true"; });
     d.winner = d.state === "post" && w.length === 1 ? w[0].team.displayName : null;
     return d;
@@ -116,6 +70,7 @@
     if (!b.innings) return short(d.first) + " are " + b.score + " for " + b.lost;
     var need = b.target - b.score;
     if (need <= 0) return short(d.second) + " have got there";
+    if (b.n >= 120 || b.lost >= 10) return need === 1 ? "Scores level" : short(d.first) + " have won";
     return short(d.second) + " need " + need + " off " + (120 - b.n);
   }
   function subline(d) {
@@ -200,6 +155,27 @@
     $("scrub").setAttribute("aria-valuetext", line);
   }
 
+  /* The friend's remarks, newest first. New ones are announced; old ones stay put. */
+  function drawFriend(d) {
+    var box = $("friend"), said = d.said || [], shown = S.all ? said : said.slice(-6);
+    $("friend-part").hidden = !said.length;
+    $("friend-more").hidden = said.length <= 6;
+    $("friend-more").textContent = S.all ? "Show the latest only" : "Show all " + said.length + " remarks";
+    var key = S.id + ":" + S.all + ":" + said.length;
+    if (S.talked === key) return;
+    S.talked = key;
+    box.textContent = "";
+    shown.slice().reverse().forEach(function (x) {
+      var li = el("li"), btn = el("button"); btn.type = "button";
+      var b = d.balls[x.at];
+      btn.appendChild(el("span", over(b.n), "when num"));
+      btn.appendChild(el("span", x.text, x.rank >= 8 ? "big" : ""));
+      btn.setAttribute("aria-label", "Over " + over(b.n) + (b.innings ? " of the chase" : "") + ". " + x.text + " Show on the graph.");
+      btn.addEventListener("click", function () { if (!d.model) return; S.pinned = true; $("scrub").value = x.at; point(x.at); $("graph").scrollIntoView({ block: "center" }); });
+      li.appendChild(btn); box.appendChild(li);
+    });
+  }
+
   function drawTurns(d) {
     var list = $("turns");
     list.textContent = "";
@@ -209,7 +185,7 @@
     d.balls.forEach(function (b, i) {
       var key = b.innings * 100 + b.over;
       if (!last || last.key !== key) {
-        /* The innings have separate fits, so do not credit the join to over 1. */
+        /* The chase starts from its own first number, not the last ball's. */
         if (b.innings && last && last.key < 100) {
           before = Curve.firstWin(d.model, { innings: 1, n: 0, score: 0, lost: 0, target: b.target });
         }
@@ -317,7 +293,7 @@
   }
 
   function hide() {
-    ["chance-box", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part"].forEach(function (k) { $(k).hidden = true; });
+    ["chance-box", "friend-part", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part"].forEach(function (k) { $(k).hidden = true; });
   }
   function drawNone(league) {
     S.data = null; S.id = null;
@@ -333,15 +309,26 @@
     if (!d.balls.length) return drawPre(d.event);
     $("live-title").textContent = headline(d);
     $("live-sub").textContent = subline(d);
-    drawChance(d); drawGraph(d); drawTurns(d); drawNext(d); drawPeople(d); drawPast(d);
+    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawPeople(d); drawPast(d);
   }
 
   /* ---------- control ---------- */
   function say(text, bad) { $("status").textContent = text; $("status").classList.toggle("bad", !!bad); }
+  /* ESPN's servers can serve an old ball list. Compare it with the scoreboard. */
+  function behind(d) {
+    if (d.state === "pre" || !d.balls.length) return false;
+    var b = d.balls[d.balls.length - 1], total = 0;
+    d.event.competitions[0].competitors.forEach(function (c) {
+      (c.linescores || []).forEach(function (l) { if (l.isBatting) total += Number(l.runs) || 0; });
+    });
+    var ours = b.innings ? b.target - 1 + b.score : b.score;
+    return total - ours > 12;
+  }
   function fresh() {
     if (!S.data) return;
     var age = Math.round((Date.now() - S.stamp) / 1000), live = S.data.state === "in";
     if (S.failed) return;
+    if (S.behind) return say("The ball-by-ball list is behind the score. Checking again.", true);
     say(live ? "Live, checked " + (age < 5 ? "just now" : age + " seconds ago") : S.data.state === "pre" ? "Not started" : "Finished match");
   }
   function load() {
@@ -349,13 +336,13 @@
     clearTimeout(S.timer);
     var event = S.events.filter(function (e) { return e.id === id; })[0];
     var state = event && phase(event) !== "post"
-      ? get(base + "/scoreboard").then(function (r) {
+      ? get(base + "/scoreboard?t=" + Math.floor(Date.now() / POLL)).then(function (r) {
           return (r.events || []).filter(function (e) { return e.id === id; })[0] || event;
         })
       : Promise.resolve(event);
     var calls = event && phase(event) === "pre" && new Date(event.date) > new Date()
       ? Promise.resolve({ commentary: { items: [] } })
-      : get(base + "/playbyplay?event=" + id + "&limit=700").catch(function (e) {
+      : get(base + "/playbyplay?event=" + id + "&limit=700&t=" + Math.floor(Date.now() / POLL)).catch(function (e) {
           if (event && phase(event) === "pre") return { commentary: { items: [] } };
           throw e;
         });
@@ -363,7 +350,7 @@
       if (turn !== S.turn) return;
       S.events = S.events.map(function (e) { return e.id === id ? r[0] : e; });
       S.data = build(r[0], (r[1].commentary || {}).items || []);
-      S.stamp = Date.now(); S.failed = false;
+      S.stamp = Date.now(); S.failed = false; S.behind = behind(S.data);
       draw(); fresh();
       if (S.data.state !== "post") S.timer = setTimeout(load, POLL);
     }, function () {
@@ -374,7 +361,7 @@
     });
   }
   function choose(id) {
-    S.id = id; S.at = null; S.pinned = false;
+    S.id = id; S.at = null; S.pinned = false; S.all = false;
     $("match").value = id;
     try { history.replaceState(null, "", "#" + S.league + "/" + id); } catch (e) { /* some previews block this */ }
     say("Loading the match");
@@ -404,6 +391,7 @@
     });
   }
 
+  $("friend-more").addEventListener("click", function () { S.all = !S.all; drawFriend(S.data); });
   $("league").addEventListener("change", function () { open(this.value); });
   $("match").addEventListener("change", function () { choose(this.value); });
   $("scrub").addEventListener("input", function () { S.pinned = Number(this.value) < Number(this.max); point(Number(this.value)); });

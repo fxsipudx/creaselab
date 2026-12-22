@@ -78,3 +78,10 @@ moments, so later matches can settle which is best.
 chance moves 5.1 points on average between the last ball of the first innings
 and the break (90th percentile 12.0). Scoring the first innings through the
 chase model cuts this to 1.8 with loss +.0012 [-.0008, +.0033]. Not adopted.
+
+**v3.1, adopted 22 December 2026 for the live page.** From the tenth over of the
+first innings, weight moves steadily from the first-innings fit to the chase
+model asked about nine likely totals, reaching it fully at the end. The average
+jump falls from 5.1 to 1.6 points and loss is unchanged: -.00003 [-.0004,
++.0004] against v3, on the same 2,403 matches. One blend was tried. Forecasts
+logged before this carry no version field and are v3.

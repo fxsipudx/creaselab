@@ -48,6 +48,15 @@
       </div>
     </section>
     <noscript><p class="wrap" style="padding-block:48px">The live screen needs JavaScript to read the score.</p></noscript>
+    <section class="friend-part" id="friend-part" hidden>
+      <div class="wrap friend-wrap">
+        <h2>What I’m seeing</h2>
+        <div>
+          <ol id="friend" class="friend" aria-live="polite" aria-relevant="additions"></ol>
+          <button type="button" class="btn btn-quiet" id="friend-more" hidden>Show all remarks</button>
+        </div>
+      </div>
+    </section>
     <section class="wrap live-graph" id="graph-part" hidden>
       <h2>How the match has moved</h2>
       <svg id="graph" class="chart" role="img" aria-label="Win chance after every ball. The slider below reads out each one."></svg>
@@ -89,6 +98,7 @@
         <h2>How far to trust this</h2>
         <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
         <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
+        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. Player records cover T20s since 2024, and head-to-heads go back further.</p>
       </div>
     </section>
   </main>
@@ -109,7 +119,10 @@
     </div>
   </footer>
   <script src="data/live-data.js"></script>
+  <script src="data/friend-data.js"></script>
   <script src="js/curve.js"></script>
+  <script src="js/balls.js"></script>
+  <script src="js/friend.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/live.js"></script>
 </body>

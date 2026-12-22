@@ -61,7 +61,7 @@ def model(league, day):
     year = int(day[:4])
     _, mean, sd, fits = next(iter(walk.years(year, year + 1)))
     out = dict(
-        version="curve-v3",
+        version="curve-v3.1",
         league=league,
         year=year,
         through=max(m["info"]["dates"][-1] for _, m in matches if m["info"]["dates"][-1] < f"{year}-01-01"),
@@ -98,6 +98,8 @@ def vectors(models):
     for league, m in models.items():
         for _ in range(400):
             innings, n = rng.randint(0, 1), rng.randint(0, 119)
+            if not innings and rng.random() < 0.05:
+                n = 120
             score = int(n * rng.uniform(0.6, 2.2))
             state = [innings, n, score, rng.randint(0, 9), score + rng.randint(1, 160) if innings else None]
             cases.append(dict(league=league, state=state, p=lite.first_win(m, state)))

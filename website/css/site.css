@@ -269,6 +269,17 @@ tr.long .chance i { background: var(--accent); }
 .turns button:active { background: var(--line); color: #fff; }
 .turns b, .turns .muted { display: block; }
 .swing { font-size: 2.25rem; font-weight: 700; font-stretch: 80%; line-height: 1; }
+.friend-part { background: var(--surface); padding-block: var(--s6); }
+.friend-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: var(--s4) var(--s7); }
+.friend { list-style: none; margin: 0; padding: 0; }
+.friend button { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--s3); align-items: baseline; width: 100%; min-height: 48px; padding: var(--s2); border: 0; border-radius: var(--radius); background: none; color: inherit; font: inherit; line-height: 1.4; text-align: left; cursor: pointer; transition: background-color 160ms ease-out; }
+.friend button:hover { background: var(--tint); }
+.friend button:active { background: var(--line); color: #fff; }
+.friend .when { color: var(--text-muted); }
+.friend button:active .when { color: #fff; }
+.friend .big { font-weight: 700; }
+.friend li:first-child span + span { font-size: var(--t-lead); }
+#friend-more { margin-top: var(--s3); }
 .live-trust { background: var(--surface); }
 .live-about { padding-block: var(--s7); }
 
@@ -289,7 +300,7 @@ tr.long .chance i { background: var(--accent); }
   .pick { display: block; }
 }
 @media (max-width: 640px) {
-  .live-grid { grid-template-columns: minmax(0, 1fr); }
+  .live-grid, .friend-wrap { grid-template-columns: minmax(0, 1fr); }
   .top nav { justify-content: space-between; gap: var(--s2); font-size: 1.0625rem; }
   .chooser > div:nth-child(2) { flex: 1; min-width: 0; }
   .chooser select { width: 100%; }

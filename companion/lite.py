@@ -1,4 +1,4 @@
-"""Curve v3 without third-party packages. website/js/curve.js mirrors this file."""
+"""Curve v3.1 without third-party packages. website/js/curve.js mirrors this file."""
 
 import json
 import math
@@ -49,6 +49,28 @@ def _raw(m, state):
     return 1 / (1 + math.exp(-v))
 
 
+# Nine equally likely spots on a bell curve, and how much wider real innings are
+# than independent balls would make them.
+SPOTS = (-1.593219, -0.967422, -0.589456, -0.282216, 0.0, 0.282216, 0.589456, 0.967422, 1.593219)
+WIDER = 1.35
+
+
+def _through_chase(m, n, score, lost):
+    """First-innings chance, by asking the chase model about likely totals."""
+    if lost >= 10 or n >= 120:
+        return _raw(m, (1, 0, 0, 0, score + 1))
+    level = m["par"] / m["mean"][120][0]
+    mid, spread = score + level * m["mean"][120 - n][lost], WIDER * level * m["sd"][120 - n][lost]
+    return math.fsum(_raw(m, (1, 0, 0, 0, max(score, mid + s * spread) + 1)) for s in SPOTS) / len(SPOTS)
+
+
+def _first_innings(m, n, score, lost):
+    """After ten overs, shift steadily to the chase model so the break is no jump."""
+    part = max(0.0, (n - 60) / 60)
+    own = _raw(m, (0, n, score, lost, None))
+    return own if not part else (1 - part) * own + part * _through_chase(m, n, score, lost)
+
+
 def first_win(m, state):
     """Chance that the side batting first wins. 0.5 at a tie means a Super Over.
 
@@ -62,7 +84,9 @@ def first_win(m, state):
         if lost >= 10 or n >= 120:
             return 0.5 if score == target - 1 else 1.0
         return max(_raw(m, (1, n, score, w, target)) for w in range(lost + 1))
-    return min(_raw(m, (0, n, score, w, None)) for w in range(lost + 1))
+    if lost >= 10 or n >= 120:
+        return _through_chase(m, n, score, lost)
+    return min(_first_innings(m, n, score, w) for w in range(lost + 1))
 
 
 def projected(m, state):

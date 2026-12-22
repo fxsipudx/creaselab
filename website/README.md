@@ -8,6 +8,9 @@ the folder: `python3.11 -m http.server --directory website 8000`.
 - `python -m companion.export` rebuilds the live page's model. Run it after
   31 December and after refreshing an archive. `node website/test/curve-parity.js`
   checks it.
+- `python -m companion.knowledge` rebuilds what the friend knows. It needs the
+  local `leap-results/` folder. `node website/test/friend.js [match.json]` checks
+  its remarks, and replays a saved ESPN ball list if you give it one.
 - `python -m companion.record bbl MATCH_ID` logs one live match.
 - `node website/test/parity.js` checks the browser engine against the Python.
 - Match counts in the HTML text and tables are written by hand. Update them

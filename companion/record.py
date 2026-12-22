@@ -58,6 +58,7 @@ def shadow(root, league, mid, row):
         scoreboard_v1=row["p"],
         curve_v3=lite.first_win(m, state),
         run_rate=lite.simple_first_win(m, point, s["score"], s["wickets"], s["target"]),
+        curve_version=m["version"],
         model_file=digest(lite.DATA.read_bytes()),
     )
     ledger.append(root / "live" / league / mid / f"{point}.jsonl", out)
