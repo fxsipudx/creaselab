@@ -8,6 +8,7 @@ seasons. Bowling room: the over model that passed docs/research/over-brain.md.
 
 import csv
 import json
+import pickle
 import random
 from collections import defaultdict
 from datetime import date
@@ -16,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 import over_brain
+import over_brain_2 as brain2
 from companion import ratings
 from compile_tactics import annual, compile_day
 from cricket import load
@@ -51,34 +53,68 @@ def picker(league, matches, ids):
     return full, data
 
 
-def costs(balls, today):
-    """Runs an over against an average bowler, by phase, and the wicket effect."""
-    fits, rows = {}, []
-    for league in ("ipl", "bbl"):
-        rows += over_brain.overs(league, balls, fits)
-    x, y, z = (np.array([r[k] for r in rows], float) for k in ("x", "runs", "wicket"))
-    fold = np.unique([r["id"] for r in rows], return_inverse=True)[1] % 5
-    base, prob = np.zeros(len(y)), np.zeros(len(y))
-    for f in range(5):
-        a, b = over_brain.state_models(x[fold != f], y[fold != f], z[fold != f])
-        base[fold == f], prob[fold == f] = a.predict(x[fold == f]), b.predict_proba(x[fold == f])[:, 1]
-    runs = over_brain.linear(over_brain.by_phase(rows, "br", "wr"), y - base, np.ones(len(y)), 0.5)[3:]
-    out = over_brain.logistic(over_brain.by_phase(rows, "bo", "wo"), over_brain.logit(prob), z, 0.02)[3:]
-    r = ratings.fit(balls, today)
-    usual = [float(np.average(r["bowl_runs"][:, h], weights=r["bowl_recent"])) for h in range(3)]
-    falls = [float(np.average(r["bowl_out"][:, h], weights=r["bowl_recent"])) for h in range(3)]
-    chance = [float(np.mean([q["wicket"] for q in rows if q["h"] == h and q["league"] == "bbl"])) for h in range(3)]
+RUNS, FALLS = ("br", "wr", "xr", "dr"), ("bo", "eo", "mo")
 
-    def one(player):
-        k = r["players"].get(player)
-        if k is None or r["bowl_balls"][k] < 60:
-            return None
-        cost = [round(float(runs[h] * (r["bowl_runs"][k, h] - usual[h])), 2) for h in range(3)]
-        lift = [round(float(out[h] * (r["bowl_out"][k, h] - falls[h])), 3) for h in range(3)]
-        return cost + lift
 
-    new = [round(float(runs[h] * (over_brain.NEW["bowl_runs"] - usual[h])), 2) for h in range(3)]
-    return one, new, chance
+def brain(balls, today, ids):
+    """The exam-passing over model, refitted on every season, as plain numbers."""
+    rows = pickle.loads(brain2.CACHE.read_bytes()) if brain2.CACHE.exists() else brain2.build()
+    base, prob, y, z, _ = brain2.fold_states(rows)
+    rx, wx = brain2.columns(rows, RUNS), over_brain.by_phase(rows, *FALLS)
+    rs, ws = rx.std(0) + 1e-12, wx.std(0) + 1e-12
+    rc = over_brain.linear(rx / rs, y - base, np.ones(len(y)), 60.0) / rs
+    wc = over_brain.logistic(wx / ws, over_brain.logit(prob), z, 25.0) / ws
+    known = ratings.styles()
+    plain, full = ratings.fit(balls, today), ratings.fit(balls, today, style=ratings.style_arrays(balls, known))
+    weight = plain["bowl_recent"]
+    r3 = lambda v, d=4: [round(float(x), d) for x in v]
+    players = {}
+    for player, k in balls.players.items():
+        if player not in ids:
+            continue
+        hand, sort = known.get(player, (0, None))
+        row = dict(h=hand)
+        if plain["bat_balls"][k] >= 60:
+            row.update(br=r3(full["batkind_runs"][k]), bo=r3(full["batkind_out"][k], 5))
+        if plain["bowl_balls"][k] >= 60:
+            row.update(k=sort, wr=r3(plain["bowl_runs"][k]), eo=r3(full["bowl_out"][k], 5), hr=r3(full["bowlhand_runs"][k]), ho=r3(full["bowlhand_out"][k], 5))
+        players[player] = row
+    phases = [[q for q in rows if q["h"] == h] for h in range(3)]
+    with_w, without = ([float(np.mean([q["runs"] for q in p if q["wicket"] == v])) for p in phases] for v in (1, 0))
+    data = dict(
+        run=dict(wr=r3(rc[3:6]), x=round(float(rc[6]), 4), d=round(float(rc[7]), 4)), out=dict(eo=r3(wc[3:6]), mo=r3(wc[6:9])),
+        kind=dict(r=[[r3(v) for v in k] for k in full["kind_runs"]], o=[[r3(v, 5) for v in k] for k in full["kind_out"]]),
+        usual=dict(wr=[round(float(np.average(plain["bowl_runs"][:, h], weights=weight)), 4) for h in range(3)], eo=[round(float(np.average(full["bowl_out"][:, h], weights=weight)), 5) for h in range(3)]),
+        fresh=dict(wr=over_brain.NEW["bowl_runs"], eo=over_brain.NEW["bowl_out"]), today=[1.25, 1.27, 1.6],
+        wicket=[round(float(np.mean([q["wicket"] for q in p])), 3) for p in phases], dip=[round(a - b, 2) for a, b in zip(with_w, without)],
+    )
+    # What an average bowler's match-up number looks like, so gaps are against him.
+    data["usual"]["mo"] = [round(float(np.mean([q["mo"] for q in p])), 5) for p in phases]
+    return data, players
+
+
+def brain_vectors(data, players, ids, n=300):
+    """Python's own answers for made-up over starts, for the browser to match."""
+    rng, out = random.Random(9), []
+    bowlers = [p for p, v in players.items() if "wr" in v]
+    batters = [p for p, v in players.items() if "br" in v]
+    for _ in range(n):
+        w, pair, over = rng.choice(bowlers), rng.sample(batters, rng.choice([1, 2, 2, 2])), rng.randint(6, 19)
+        h, live = ratings.phase(over), [rng.randint(0, 18), rng.uniform(-8, 12)]
+        b, x, m = players[w], [], []
+        for p in pair:
+            q, r = players[p], []
+            for f, bk, bh in (("r", "br", "hr"), ("o", "bo", "ho")):
+                t = [data["kind"][f][b["k"]][s][h] for s in (0, 1)] if b["k"] is not None else [0, 0]
+                spin = int((b["k"] or 0) >= 2)
+                special = t[q["h"]] - 0.7 * t[0] - 0.3 * t[1] + q[bk][spin] - 0.6 * q[bk][0] - 0.4 * q[bk][1] + b[bh][q["h"]] - 0.7 * b[bh][0] - 0.3 * b[bh][1]
+                r.append((0.0 if b["k"] is None else special, t[q["h"]] + (q[bk][spin] if b["k"] is not None else 0.0) + b[bh][q["h"]]))
+            x.append(r[0][0])
+            m.append(r[1][1])
+        runs = data["run"]["wr"][h] * (b["wr"][h] - data["usual"]["wr"][h]) + data["run"]["x"] * np.mean(x) + data["run"]["d"] * live[1] / (live[0] + 24)
+        lift = data["out"]["eo"][h] * (b["eo"][h] - data["usual"]["eo"][h]) + data["out"]["mo"][h] * (np.mean(m) - data["usual"]["mo"][h])
+        out.append(dict(bowler=ids[w], pair=[ids[p] for p in pair], over=over, live=live, runs=float(runs), lift=float(lift)))
+    return out
 
 
 def vectors(league, matches, full, ids, n=40):
@@ -116,18 +152,22 @@ def vectors(league, matches, full, ids, n=40):
 def main():
     ids, today = espn(), date.today().isoformat()
     balls = ratings.Balls()
-    one, new, chance = costs(balls, today)
-    data, cases = dict(built=today, new=new, wicket=[round(c, 3) for c in chance], cost={}), []
+    data, players = brain(balls, today, ids)
+    data.update(built=today, players={})
+    cases = []
     for league in ("ipl", "bbl"):
         matches = load(ROOT / f"{league}_json.zip")
         full, data[league] = picker(league, matches, ids)
-        data["cost"].update({ids[p]: c for p in active(matches) if p in ids and (c := one(p))})
+        keep = active(matches)
+        data["players"].update({ids[p]: v for p, v in players.items() if p in keep})
         cases += vectors(league, matches, full, ids)
+    here = {p: v for p, v in players.items() if ids[p] in data["players"]}
+    cases = dict(pick=cases, brain=brain_vectors(data, here, ids))
     for path, name, value in (("website/data/captain-data.js", "CAPTAIN", data), ("website/test/captain-vectors.js", "CAPTAIN_VECTORS", cases)):
         text = json.dumps(value, separators=(",", ":"), allow_nan=False)
         (ROOT / path).write_text(f"var {name}={text};\n")
         print(path, len(text) // 1024, "KB")
-    print(len(data["cost"]), "bowlers rated, unknown bowler", new, "wicket chance", data["wicket"])
+    print(len(data["players"]), "players;", {k: data[k] for k in ("run", "out", "wicket", "dip")})
 
 
 if __name__ == "__main__":

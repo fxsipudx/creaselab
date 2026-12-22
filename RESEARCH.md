@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Can the brain learn match-ups, form and wickets?](docs/research/over-brain-2.md) | Yes. Passed a held-back exam on 2024-26 for runs and wickets, including wickets in the IPL. |
 | [What happens if this bowler bowls the next over?](docs/research/over-brain.md) | Passes on runs in the IPL and BBL, and is honest about size (slopes 1.02 and .97). Wickets pass in the BBL only. |
 | [Do pitch reports predict the score?](docs/research/pitch-reports.md) | No: -4.0 [-26.5, +16.6] on 454 matches. A named score is a small lead. |
 | [What facts can ball descriptions give?](docs/research/ball-facts.md) | 257,583 balls with control (90% right), shot, line and length. Control helps forecast batter dismissals, not runs. |

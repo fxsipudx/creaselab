@@ -57,7 +57,7 @@
     var d = Balls.match(Balls.read(items), names, LIVE[S.league], Curve, event.competitions[0].status.summary);
     d.event = event; d.state = phase(event); d.league = S.league; d.day = event.date.slice(0, 10);
     if (!d.balls.length) return d;
-    d.said = Friend.talk(d, FRIEND, { short: short, start: Balls.chaseStart(Curve), evidence: Engine.evidence, captain: Object.assign({ data: CAPTAIN }, Captain) });
+    d.said = Friend.talk(d, FRIEND, { short: short, start: Balls.chaseStart(Curve), evidence: Engine.evidence, captain: Object.assign({ data: CAPTAIN }, Captain), curve: Curve });
     var w = event.competitions[0].competitors.filter(function (c) { return String(c.winner) === "true"; });
     d.winner = d.state === "post" && w.length === 1 ? w[0].team.displayName : null;
     return d;
@@ -266,31 +266,38 @@
     });
   }
 
-  /* The over about to start, or the one in progress: captain's habits beside cost. */
+  /* The over about to start, or the one in progress: the brain beside the captain. */
   function drawRoom(d) {
     var b = d.balls[d.balls.length - 1], ends = b.legal && b.n % 6 === 0, over = ends ? b.over + 1 : b.over, list = [];
-    var on = d.state === "in" && d.now === b && over >= 7 && over <= 20 && b.lost < 10 && !(b.innings && b.score >= b.target);
+    var on = d.model && d.state === "in" && d.now === b && over >= 7 && over <= 20 && b.lost < 10 && !(b.innings && b.score >= b.target);
     if (on) list = d.balls.filter(function (z) { return z.innings === b.innings && z.over < over; });
-    var t = on ? Captain.tally(Captain.lines(list)) : null, p = t && t.done === over - 1 ? Captain.pick(CAPTAIN[S.league], t) : null;
+    var ls = Captain.lines(list), t = on && list.length ? Captain.tally(ls) : null, p = t && t.done === over - 1 ? Captain.pick(CAPTAIN[S.league], t) : null;
     $("room-part").hidden = !p;
     if (!p) return;
-    var names = {}, body = $("room"), now = ends ? null : b.bowler && b.bowler.id, n = over - 1, able = Captain.able(t);
+    var was = list[list.length - 1], s = { innings: was.innings, n: was.n, score: was.score, lost: was.lost, target: was.target };
+    var names = {}, body = $("room"), now = ends ? null : b.bowler && b.bowler.id, n = over - 1, form = Captain.today(CAPTAIN, ls), value = Captain.worth(Curve, d.model, s), best = Captain.solve(CAPTAIN, t, value, form);
     list.forEach(function (z) { if (z.bowler) names[z.bowler.id] = z.bowler.name; });
-    able.sort(function (x, y) { return Captain.cost(CAPTAIN, x, n) - Captain.cost(CAPTAIN, y, n); });
+    var rows = Captain.able(t).map(function (q) {
+      var e = Captain.effect(CAPTAIN, q, n, t.pair, form[q]);
+      e.id = q; e.miss = best.miss(q);
+      return e;
+    }).sort(function (x, y) { return y.known - x.known || x.miss - y.miss; });
     body.textContent = "";
     $("room-title").textContent = ends ? "Who should bowl over " + over + "?" : "Over " + over + ": was it the right call?";
-    able.concat("OTHER").forEach(function (q, i) {
-      var other = q === "OTHER", known = CAPTAIN.cost[q], c = Captain.cost(CAPTAIN, q, n), tr = el("tr"), th = el("th", other ? "Someone new" : names[q]);
+    rows.concat({ id: "OTHER" }).forEach(function (e) {
+      var other = e.id === "OTHER", tr = el("tr"), th = el("th", other ? "Someone new" : names[e.id]), left = other ? 0 : 4 - t.spells[e.id].length;
       th.scope = "row";
-      if ((other && now && !(now in t.spells)) || now === q) th.appendChild(el("span", " on now", "muted small"));
+      var note = [other ? "" : left + " left", now === e.id || (other && now && !(now in t.spells)) ? "on now" : ""].filter(Boolean).join(", ");
+      if (note) th.appendChild(el("span", note, "muted small sub"));
       tr.appendChild(th);
-      tr.appendChild(el("td", other || !known ? "Unknown" : (c < 0 ? "−" : "+") + Math.abs(c).toFixed(1), "r"));
-      tr.appendChild(el("td", pct(p[q]), "r"));
-      tr.appendChild(el("td", other ? "" : 4 - t.spells[q].length, "r"));
+      tr.appendChild(el("td", !e.known ? "Unknown" : e.miss < 0.05 ? "Best" : "+" + e.miss.toFixed(1), "r"));
+      tr.appendChild(el("td", e.known ? (e.runs < 0 ? "−" : "+") + Math.abs(e.runs).toFixed(1) : "", "r"));
+      tr.appendChild(el("td", e.known ? pct(Captain.odds(CAPTAIN.wicket[Captain.phase(n)], e.lift)) : "", "r"));
+      tr.appendChild(el("td", pct(p[e.id]), "r"));
       body.appendChild(tr);
     });
-    var plan = Captain.plan(CAPTAIN, t), sure = plan.overs.every(function (o) { return o.bowler !== "OTHER" && CAPTAIN.cost[o.bowler]; });
-    $("room-plan").textContent = sure ? "Cheapest way to use the rest: " + plan.overs.map(function (o) { return o.over + " " + short(names[o.bowler]); }).join(", ") + "." : "";
+    var sure = best.overs.every(function (o) { return (CAPTAIN.players[o.bowler] || {}).wr; });
+    $("room-plan").textContent = sure ? "Best way to use the rest: " + best.overs.map(function (o) { return o.over + " " + short(names[o.bowler]); }).join(", ") + "." : "";
   }
 
   function drawPast(d) {

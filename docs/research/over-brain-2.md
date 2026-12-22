@@ -45,3 +45,39 @@ is added, with one weight for the innings.
 
 **Sent to the exam:** X and D for runs, M for wickets. Fixed before 2024-26 was
 scored.
+
+## Final exam, 2024-26: pass
+
+Opened once. NEW is W plus match-ups and form for runs, match-ups for wickets.
+
+| NEW minus W | Both | IPL | BBL |
+| --- | --- | --- | --- |
+| Runs, squared error | **-.0685 [-.1096, -.0299]** | -.0491 [-.0995, +.0001] | **-.1078 [-.1706, -.0472]** |
+| Wickets, log loss | **-.0015 [-.0023, -.0007]** | **-.0014 [-.0023, -.0006]** | -.0015 [-.0032, +.0002] |
+| Honesty | 0.95 | 0.93 | 1.12 |
+
+315 matches. The IPL passes alone on wickets for the first time and misses alone
+on runs by a hair. The BBL passes alone on runs; its wicket gain over W is not
+clear alone, though W itself passed there. Both are shown for both leagues.
+
+The rating fit rediscovers known cricket. In the middle overs, per 100 balls
+against a common level, left-arm orthodox costs 26 to right-handers and 48 to
+left-handers, and off spin 39 and 31.
+
+## From one over to a plan
+
+One bowler choice moves the win chance by a median of 0.1 points and by more
+than 1.3 points one time in fifty (IPL 2026, 1,863 overs). The page therefore
+talks in runs. A wicket is paid for at its worth in runs at that moment, from
+the win model.
+
+Judging each over alone was wrong: it blamed captains for saving a good bowler.
+The page now solves the whole innings and charges a pick for what it leaves
+behind. No random legal plan beat it in 24,000 tries. Match-ups and form count
+for the next over only, because later batters are unknown.
+
+On that measure IPL 2026 captains made the best pick 43% of the time and gave up
+0.22 runs an over; a random legal bowler gives up 0.30. This replay used ratings
+that already contained 2026, so it describes captains and does not test the
+brain. A captain who knows about an injury or a plan can be right and look wrong
+here.

@@ -38,6 +38,22 @@ class Brain(unittest.TestCase):
         r = ratings.fit(Fake(), "1919-01-01")
         self.assertEqual(over_brain.look(r, "bowl_runs", "nobody", 2), over_brain.NEW["bowl_runs"])
 
+    def test_bowling_kinds(self):
+        for text, want in {
+            "Right-arm fast-medium": 0, "Left-arm fast": 1, "Right-arm offbreak": 2, "Legbreak googly": 3,
+            "Slow left-arm orthodox": 4, "Left-arm wrist-spin": 5, "": None,
+        }.items():
+            self.assertEqual(ratings.kind(text), want, text)
+
+    def test_match_up_fit_finds_a_planted_weakness(self):
+        b = Fake()
+        hand, sort = np.zeros(12, int), np.array([0] * 6 + [0, 0, 0, 4, 4, 4])
+        hand[:2] = 1  # two left-handers, who punish left-arm spin
+        bad = (hand[b.bat] == 1) & (sort[b.bowl] == 4)
+        b.runs = b.runs + 0.6 * bad
+        k = ratings.fit(b, "1930-01-01", style=(hand, sort))["kind_runs"]
+        self.assertGreater((k[4, 1] - k[4, 0]).mean() - (k[0, 1] - k[0, 0]).mean(), 0.2)
+
 
 if __name__ == "__main__":
     unittest.main()

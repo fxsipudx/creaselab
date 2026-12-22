@@ -124,47 +124,73 @@
       else if (m[0] >= 30 && m[1] / m[0] >= 1.75) say(i, "duel", 6, last(a.name) + " enjoys facing " + last(w.name) + ": " + m[1] + " runs off " + m[0] + " balls, and " + (m[2] === 0 ? "never out to him" : m[2] === 1 ? "out to him only once" : "out to him " + m[2] + " times") + ".");
     }
 
-    /* Names for the bowlers used so far, and the state of the innings before ball i. */
+    /* Everything known before ball i: overs bowled, form, the score, and each
+       bowler's effect on the over about to start. */
     function room(i) {
-      if (!tools.captain || !tools.captain.data[d.league]) return null;
-      var from = i;
-      while (from > 0 && d.balls[from - 1].innings === d.balls[Math.max(0, i - 1)].innings) from--;
-      var part = d.balls.slice(from, i), names = {};
+      var C = tools.captain;
+      if (!C || !C.data[d.league] || !model || !i) return null;
+      var from = i, was = d.balls[i - 1];
+      while (from > 0 && d.balls[from - 1].innings === was.innings) from--;
+      var part = d.balls.slice(from, i), names = {}, ls = C.lines(part);
       part.forEach(function (x) { if (x.bowler) names[x.bowler.id] = x.bowler.name; });
-      return { t: tools.captain.tally(tools.captain.lines(part)), names: names };
+      var r = { t: C.tally(ls), names: names, form: C.today(C.data, ls), s: { innings: was.innings, n: was.n, score: was.score, lost: was.lost, target: was.target } };
+      r.value = C.worth(tools.curve, d.model, r.s);
+      r.rate = function (id) {
+        var e = C.effect(C.data, id, r.t.done, r.t.pair, r.form[id]);
+        e.id = id; e.pair = r.t.pair;
+        return e;
+      };
+      return r;
+    }
+
+    /* The plainest reason the brain likes or dislikes a bowler here. */
+    function why(e, good) {
+      var C = tools.captain.data, sign = good ? -1 : 1, b = C.players[e.id] || {}, hands = {};
+      e.pair.forEach(function (p) { var q = C.players[p]; if (q) hands[q.h] = 1; });
+      if (sign * e.match >= 0.25) {
+        var one = Object.keys(hands).length === 1 ? (hands[1] ? "two left-handers" : "two right-handers") : "these two batters";
+        return good ? "the match-up suits him against " + one : "these are the wrong batters for him";
+      }
+      if (sign * e.today >= 0.15) return good ? "he has bowled well today" : "he has been expensive today";
+      if (good && e.lift >= 0.08) return "he is likelier than most to strike";
+      if (!good && e.lift <= -0.05) return "he rarely strikes in this phase";
+      return good && e.runs <= -0.5 ? "he is the harder man to hit" : "";
     }
 
     function brave(b, i) {
       var C = tools.captain, r = b.over >= 7 && b.bowler ? room(i) : null;
       if (!r || r.t.done !== b.over - 1) return;
       var p = C.pick(C.data[d.league], r.t), id = b.bowler.id, isNew = !(id in r.t.spells), chance = isNew ? p.OTHER : p[id];
-      if (chance === undefined || chance >= (isNew ? 0.05 : 0.07)) return;
-      var n = r.t.done, name = last(b.bowler.name), mine = C.cost(C.data, id, n), best = null;
-      C.able(r.t).forEach(function (q) {
-        var c = C.cost(C.data, q, n);
-        if (q !== id && C.data.cost[q] && (!best || c < best.c)) best = { c: c, name: last(r.names[q]) };
-      });
-      var text = isNew ? "That is brave. " + name + " has not bowled all innings, and he gets over " + b.over + ". I gave any new bowler " + pct(chance) + "."
-        : "That is brave. " + name + " gets over " + b.over + ", and I had it at " + pct(chance) + ".";
-      if (best && C.data.cost[id]) {
-        if (mine - best.c >= 0.8) text += " On runs alone I would have gone to " + best.name + ", who should cost about " + (mine - best.c).toFixed(1) + " fewer.";
-        else if (mine <= best.c) text += " I like it. On runs he is the best they have available.";
+      if (chance === undefined) return;
+      /* One over seldom moves a match by a point, so the friend talks in runs, over the
+         rest of the innings: saving a good bowler for later is not a mistake. */
+      var name = last(b.bowler.name), mine = r.rate(id), plan = C.solve(C.data, r.t, r.value, r.form, id), miss = plan.miss(id);
+      var best = plan.best !== id && r.names[plan.best] ? r.rate(plan.best) : null;
+      var gap = best && best.known && mine.known ? miss : 0, rare = chance < (isNew ? 0.05 : 0.07);
+      if (rare) {
+        var text = isNew ? "That is brave. " + name + " has not bowled all innings, and he gets over " + b.over + ". I gave any new bowler " + pct(chance) + "."
+          : "That is brave. " + name + " gets over " + b.over + ", and I had it at " + pct(chance) + ".";
+        if (gap >= 0.7) { var w = why(best, true); text += " I would have gone to " + last(r.names[best.id]) + (w ? ": " + w : "") + ". Over the rest of the innings, by my count, that is " + gap.toFixed(1) + " runs better."; }
+        else if (mine.known && miss < 0.05) { var g = why(mine, true); text += " I like it" + (g ? ": " + g : "") + "."; }
+        S.dare = { over: b.over, id: id };
+        say(i, "brave", 8, text);
+      } else if (gap >= 1 && rested("mine", b.innings * 20 + b.over, 4)) {
+        var u = why(mine, false), v = why(best, true);
+        say(i, "mine", 6, name + " would not be my choice here" + (u ? ": " + u : "") + ". I would bowl " + last(r.names[best.id]) + (v ? ", because " + v : "") + ". Even counting the overs still to come, I make that " + gap.toFixed(1) + " runs better.");
       }
-      S.dare = { over: b.over, id: id };
-      say(i, "brave", 8, text);
     }
 
     function myPlan(b, i) {
       var r = room(i + 1), C = tools.captain;
       if (!r || r.t.done !== b.over) return;
-      var plan = C.plan(C.data, r.t), mine = {}, order = [];
-      if (plan.overs.some(function (o) { return o.bowler === "OTHER" || !C.data.cost[o.bowler]; })) return;
+      var value = r.value, plan = C.solve(C.data, r.t, value, r.form), mine = {}, order = [];
+      if (plan.overs.some(function (o) { return o.bowler === "OTHER" || !(C.data.players[o.bowler] || {}).wr; })) return;
       plan.overs.forEach(function (o) { if (!mine[o.bowler]) { mine[o.bowler] = []; order.push(o.bowler); } mine[o.bowler].push(o.over); });
       var left = Object.keys(r.t.spells).map(function (p) { return [p, 4 - r.t.spells[p].length]; }), all = left.reduce(function (s, x) { return s + x[1]; }, 0), even = 0;
-      for (var n = b.over; n < 20; n++) even += left.reduce(function (s, x) { return s + x[1] * C.cost(C.data, x[0], n); }, 0) / all;
+      for (var n = b.over; n < 20; n++) even += left.reduce(function (s, x) { return s + x[1] * C.price(C.data, x[0], n, value, n === b.over ? r.t.pair : null, n === b.over ? r.form[x[0]] : null); }, 0) / all;
       if (even - plan.cost < 1.5) return;
       var odd = plan.overs.filter(function (o) { var k = K.people[o.bowler]; return o.over >= 16 && !(k && k.bowl && k.bowl[2][0] >= 60); })[0];
-      say(i, "plan", 6, "If it were my call: " + order.map(function (p) { return last(r.names[p]) + " " + list(mine[p]); }).join(", ") + ". On runs, that is about " + Math.round(even - plan.cost) + " better than sharing the overs evenly." + (odd ? " I know " + last(r.names[odd.bowler]) + " rarely bowls at the death. That is the gamble in it." : ""));
+      say(i, "plan", 6, "If it were my call: " + order.map(function (p) { return last(r.names[p]) + " " + list(mine[p]); }).join(", ") + ". Counting runs and wickets, that is worth about " + Math.round(even - plan.cost) + " runs more than sharing the overs evenly." + (odd ? " I know " + last(r.names[odd.bowler]) + " rarely bowls at the death. That is the gamble in it." : ""));
     }
 
     function overEnd(b, i, clock) {

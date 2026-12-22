@@ -45,30 +45,97 @@
     return out;
   }
 
-  /* Runs this bowler should cost in over n+1, against an average bowler. */
-  function cost(C, p, n) { return (C.cost[p] || C.new)[phase(n)]; }
+  function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
 
-  /* Cheapest legal way to share the overs left: four each, never two in a row. */
-  function plan(C, t) {
-    var who = Object.keys(t.spells), left = who.map(function (p) { return 4 - t.spells[p].length; }), memo = {};
-    var NEWMAN = who.length; // a bowler not used yet: allowed, at a newcomer's price
-    function go(n, prev, left) {
-      if (n === 20) return { c: 0, w: [] };
-      var key = n + "|" + prev + "|" + left.join("");
-      if (memo[key]) return memo[key];
-      var best = null;
-      for (var i = 0; i <= NEWMAN; i++) {
-        if (i !== NEWMAN && (i === prev || left[i] < 1)) continue;
-        if (prev === -1 && i !== NEWMAN && t.last[who[i]]) continue;
-        var next = left.slice();
-        if (i !== NEWMAN) next[i]--;
-        var rest = go(n + 1, i, next), c = rest.c + (i === NEWMAN ? C.new[phase(n)] + 0.001 : cost(C, who[i], n));
-        if (!best || c < best.c - 1e-9) best = { c: c, w: [i].concat(rest.w) };
-      }
-      return (memo[key] = best);
+  /* This bowler in over n+1 against an average one: runs, and lift in the log-odds
+     of a wicket. `pair` and `live` may be left out for overs still to come. */
+  function effect(C, id, n, pair, live) {
+    var h = phase(n), b = C.players[id] || {}, known = !!b.wr, wr = known ? b.wr[h] : C.fresh.wr, eo = known ? b.eo[h] : C.fresh.eo, x = [], m = [];
+    if (known) (pair || []).forEach(function (p) {
+      var q = C.players[p] || { h: 0 }, spin = b.k >= 2 ? 1 : 0, typed = b.k !== null && b.k !== undefined;
+      var tr = typed ? C.kind.r[b.k] : [[0, 0, 0], [0, 0, 0]], to = typed ? C.kind.o[b.k] : [[0, 0, 0], [0, 0, 0]], br = q.br || [0, 0], bo = q.bo || [0, 0];
+      x.push(typed ? tr[q.h][h] - 0.7 * tr[0][h] - 0.3 * tr[1][h] + br[spin] - 0.6 * br[0] - 0.4 * br[1] + b.hr[q.h] - 0.7 * b.hr[0] - 0.3 * b.hr[1] : 0);
+      m.push(to[q.h][h] + (typed ? bo[spin] : 0) + b.ho[q.h]);
+    });
+    return {
+      known: known,
+      runs: C.run.wr[h] * (wr - C.usual.wr[h]) + C.run.x * mean(x) + (live ? C.run.d * live[1] / (live[0] + 24) : 0),
+      match: C.run.x * mean(x), today: live ? C.run.d * live[1] / (live[0] + 24) : 0,
+      lift: C.out.eo[h] * (eo - C.usual.eo[h]) + (m.length ? C.out.mo[h] * (mean(m) - C.usual.mo[h]) : 0)
+    };
+  }
+  function odds(p, lift) { var z = Math.log(p / (1 - p)) + lift; return 1 / (1 + Math.exp(-z)); }
+
+  /* Runs above expectation this innings, per bowler: today's form. */
+  function today(C, balls) {
+    var o = {};
+    balls.forEach(function (b) {
+      if (!b.bowler) return;
+      var h = phase(b.over - 1), p = C.players[b.bowler], v = (o[b.bowler] = o[b.bowler] || [0, 0]);
+      v[0]++; v[1] += b.charged - C.today[h] - (p && p.wr ? p.wr[h] : C.fresh.wr);
+    });
+    return o;
+  }
+
+  /* How many runs a wicket is worth right now, from the win model. */
+  function worth(Curve, model, s) {
+    var f = function (score, lost) { var p = Curve.firstWin(model, { innings: s.innings, n: s.n, score: score, lost: lost, target: s.target }); return s.innings ? p : 1 - p; };
+    if (s.lost >= 9 || (s.innings && s.target - s.score < 4)) return 8;
+    var now = f(s.score, s.lost), run = (now - f(s.score + 2, s.lost)) / 2, out = f(s.score, s.lost + 1) - now;
+    return run > 1e-6 ? Math.max(2, Math.min(15, out / run)) : 8;
+  }
+
+  /* Price of one over in runs, with the wicket chance paid back at its worth. */
+  function price(C, id, n, value, pair, live) {
+    var e = effect(C, id, n, pair, live), h = phase(n);
+    return e.runs - (value || 0) * (odds(C.wicket[h], e.lift) - C.wicket[h]);
+  }
+
+  /* Best legal way to share the overs left: four each, never two in a row. One
+     solve prices every choice for the next over, including what it leaves for
+     later, so using up a good bowler early is charged for.
+     The batters and today's form count for the next over only. */
+  function solve(C, t, value, form, extra) {
+    var who = Object.keys(t.spells), NEWMAN, left, memo = {}, start = t.done, prices = [];
+    if (extra && who.indexOf(extra) < 0) who.push(extra);
+    NEWMAN = who.length; // a bowler not used yet: allowed, at a newcomer's price
+    left = who.map(function (p) { return 4 - (t.spells[p] || []).length; });
+    for (var i = 0; i <= NEWMAN; i++) {
+      var id = i === NEWMAN ? "" : who[i], row = [];
+      for (var n = start; n < 20; n++) row.push(price(C, id, n, value, n === start ? t.pair : null, n === start && form ? form[id] : null) + (i === NEWMAN ? 0.001 : 0));
+      prices.push(row);
     }
-    var r = go(t.done, -1, left);
-    return { cost: r.c, overs: r.w.map(function (i, k) { return { over: t.done + k + 1, bowler: i === NEWMAN ? "OTHER" : who[i] }; }) };
+    /* code packs the overs left, base five; the over number follows from it and `free`. */
+    var power = who.map(function (_, i) { return Math.pow(5, i); }), code0 = left.reduce(function (s, x, i) { return s + x * power[i]; }, 0);
+    function go(n, prev, code) {
+      if (n === 20) return 0;
+      var key = (code * 16 + prev) * 21 + n, found = memo[key];
+      if (found !== undefined) return found[0];
+      var cost = Infinity, pick = NEWMAN;
+      for (var i = 0; i <= NEWMAN; i++) {
+        if (i !== NEWMAN && (i === prev || Math.floor(code / power[i]) % 5 < 1)) continue;
+        var c = prices[i][n - start] + go(n + 1, i, i === NEWMAN ? code : code - power[i]);
+        if (c < cost - 1e-9) { cost = c; pick = i; }
+      }
+      memo[key] = [cost, pick];
+      return cost;
+    }
+    function name(i) { return i === NEWMAN ? "OTHER" : who[i]; }
+    var each = {}, first = null;
+    for (i = 0; i <= NEWMAN; i++) {
+      if (i !== NEWMAN && (left[i] < 1 || t.last[who[i]])) continue;
+      var c = prices[i][0] + go(start + 1, i, i === NEWMAN ? code0 : code0 - power[i]);
+      each[name(i)] = c;
+      if (first === null || c < each[name(first)] - 1e-9) first = i;
+    }
+    var overs = [{ over: start + 1, bowler: name(first) }], prev = first, code = first === NEWMAN ? code0 : code0 - power[first];
+    for (n = start + 1; n < 20; n++) {
+      go(n, prev, code);
+      prev = memo[(code * 16 + prev) * 21 + n][1];
+      if (prev !== NEWMAN) code -= power[prev];
+      overs.push({ over: n + 1, bowler: name(prev) });
+    }
+    return { cost: each[name(first)], overs: overs, best: name(first), miss: function (id) { return each[id] - each[name(first)]; } };
   }
 
   /* From the page's ball states to the fields above. */
@@ -80,7 +147,7 @@
     });
   }
 
-  var api = { tally: tally, able: able, pick: pick, cost: cost, plan: plan, lines: lines, phase: phase };
+  var api = { tally: tally, able: able, pick: pick, effect: effect, odds: odds, today: today, worth: worth, price: price, solve: solve, lines: lines, phase: phase };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Captain = api;
 })(this);

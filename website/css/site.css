@@ -280,6 +280,7 @@ tr.long .chance i { background: var(--accent); }
 .friend .big { font-weight: 700; }
 .friend li:first-child span + span { font-size: var(--t-lead); }
 #friend-more { margin-top: var(--s3); }
+.sub { display: block; }
 .live-trust { background: var(--surface); }
 .live-about { padding-block: var(--s7); }
 

@@ -75,8 +75,8 @@
       <section id="room-part" hidden>
         <h2 id="room-title">Who should bowl?</h2>
         <table>
-          <caption>Runs in this over against an average bowler, and how likely captains are to pick him</caption>
-          <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">Runs</th><th scope="col" class="r">Captain picks</th><th scope="col" class="r">Left</th></tr></thead>
+          <caption>Cost of picking him is in runs over the rest of the innings, so saving a good bowler is not punished. “This over” is runs against an average bowler, and the last column is how often captains would pick him.</caption>
+          <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">Cost</th><th scope="col" class="r">This over</th><th scope="col" class="r">Wicket</th><th scope="col" class="r">Captains</th></tr></thead>
           <tbody id="room"></tbody>
         </table>
         <p id="room-plan" class="small muted" style="margin-top:12px"></p>
@@ -107,7 +107,7 @@
         <h2>How far to trust this</h2>
         <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
         <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
-        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. In the bowling room, when we said one bowler would cost a run an over more than another, he did, on nearly 28,000 past overs. It does not know about injuries, tiredness or plans, and it cannot say who will take wickets in the IPL. Player records cover T20s since 2024, and head-to-heads go back further.</p>
+        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. It was tested on three seasons it had not learned from, and its gaps between bowlers were close to right. They are small: one over rarely moves a match by more than a few points. It does not know about injuries, tiredness or plans. Player records cover T20s since 2024, and head-to-heads go back further.</p>
       </div>
     </section>
   </main>

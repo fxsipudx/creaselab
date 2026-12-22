@@ -5,7 +5,7 @@ const load = (f, v) => new Function(fs.readFileSync(path.join(__dirname, "..", f
 const LIVE = load("data/live-data.js", "LIVE"), FRIEND = load("data/friend-data.js", "FRIEND");
 const Curve = require("../js/curve.js"), Balls = require("../js/balls.js"), Friend = require("../js/friend.js"), Engine = require("../js/engine.js");
 const Captain = require("../js/captain.js"), CAPTAIN = load("data/captain-data.js", "CAPTAIN");
-const tools = { captain: Object.assign({ data: CAPTAIN }, Captain), short: Balls.short, start: Balls.chaseStart(Curve), evidence: Engine.evidence };
+const tools = { curve: Curve, captain: Object.assign({ data: CAPTAIN }, Captain), short: Balls.short, start: Balls.chaseStart(Curve), evidence: Engine.evidence };
 const say = (items, names, model) => { const d = Balls.match(Balls.read(items), names, model, Curve, ""); d.league = model.league; return { d, said: Friend.talk(d, FRIEND, tools) }; };
 
 /* A plain made-up match: `seed` decides runs and wickets. */
