@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chennai 2018, call by call: CreaseLab</title>
+  <meta name="description" content="Every bowling choice Chennai made after the sixth over in IPL 2018, next to the choice a rotation model expected.">
+  <meta name="theme-color" content="#0f3d36">
+  <meta property="og:title" content="Chennai 2018, call by call: CreaseLab">
+  <meta property="og:description" content="Every bowling choice Chennai made after the sixth over in IPL 2018, next to the choice a rotation model expected.">
+  <meta property="og:image" content="og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="index.html"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M1 17.5h32M7 9v14M27 9v14" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M13.5 1v12M17 1v12M20.5 1v12" stroke="currentColor" stroke-width="1.8"/></svg>CreaseLab</a>
+      <nav aria-label="Main">
+        <a href="index.html">Chase board</a>
+        <a href="chennai-2018.html" aria-current="page">Chennai 2018</a>
+        <a href="evidence.html">Evidence</a>
+      </nav>
+      <a class="btn btn-main" href="https://github.com/fxsipudx/creaselab">Get the code</a>
+    </div>
+  </header>
+  <main id="main">
+    <div class="wrap page-head">
+      <h1>Who Dhoni bowled, and who the model expected</h1>
+      <p>Chennai won the 2018 title. This is every bowling choice they made after the sixth over: 221 calls in 16 matches. The model’s first choice matched 115 of them, close to its rate for the other seven teams.</p>
+    </div>
+    <div class="wrap season">
+      <div>
+        <ul class="fixtures" id="fixtures" aria-label="Matches, with calls the model matched"></ul>
+        <div class="pick"><label for="match">Match</label><select id="match"></select></div>
+        <p class="small muted" style="margin-top:16px">Counts show how many calls the model’s first choice matched. A match is agreement, not proof that the call was good.</p>
+      </div>
+      <section class="calls" aria-live="polite">
+        <h2 id="title">Against Hyderabad, 27 May, final</h2>
+        <p id="summary" class="muted" style="margin-top:8px"></p>
+        <table>
+          <caption>The chance is what the model gave the choice Chennai made. Red bars mark calls it put below 10%.</caption>
+          <thead><tr><th scope="col">Over</th><th scope="col">Bowler</th><th scope="col">Chance</th><th scope="col" class="r">Score before</th><th scope="col" class="r">Runs in over</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p class="small muted" style="margin-top:16px">“Someone new” pools every bowler outside the model’s named list, such as those yet to bowl that day. The model cannot see injuries, field settings or planned match-ups.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="foot ground">
+    <div class="wrap">
+      <div class="stack">
+        <h2>Built on public scorecards</h2>
+        <p class="muted">Ball-by-ball records come from <a href="https://cricsheet.org/">Cricsheet</a>. CreaseLab is an independent project with no link to the IPL, the BCCI, any team or any player pictured. Its estimates describe past matches. They are not betting advice.</p>
+        <p class="muted">Copyright 2026 Shubham Jena. The source code is under <a href="https://github.com/fxsipudx/creaselab/blob/HEAD/LICENSE">AGPL-3.0</a>.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Chase board</a></li>
+        <li><a href="chennai-2018.html">Chennai 2018</a></li>
+        <li><a href="evidence.html">Evidence</a></li>
+        <li><a href="https://github.com/fxsipudx/creaselab">Source code on GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="data/csk-data.js"></script>
+  <script src="js/season.js"></script>
+</body>
+</html>

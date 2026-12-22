@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CreaseLab: what happened in IPL chases like this one</title>
+  <meta name="description" content="Set an IPL chase on the board and see how comparable chases ended, what the next over needs, and what one more wicket does to the win estimate.">
+  <meta name="theme-color" content="#0f3d36">
+  <meta property="og:title" content="CreaseLab: what happened in IPL chases like this one">
+  <meta property="og:description" content="Set an IPL chase on the board and see how comparable chases ended, what the next over needs, and what one more wicket does to the win estimate.">
+  <meta property="og:image" content="og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="index.html"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M1 17.5h32M7 9v14M27 9v14" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M13.5 1v12M17 1v12M20.5 1v12" stroke="currentColor" stroke-width="1.8"/></svg>CreaseLab</a>
+      <nav aria-label="Main">
+        <a href="index.html" aria-current="page">Chase board</a>
+        <a href="chennai-2018.html">Chennai 2018</a>
+        <a href="evidence.html">Evidence</a>
+      </nav>
+      <a class="btn btn-main" href="https://github.com/fxsipudx/creaselab">Get the code</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="ground hero">
+      <div class="wrap">
+        <div class="hero-head">
+          <div class="stack">
+            <h1>Set the board. See how chases <span class="crease">like it</span> ended.</h1>
+            <p class="muted">Pick a famous chase and it goes on the board, or change any plate to try your own. The answer below follows.</p>
+            <p class="muted">For analysts, commentators and coaches working on an IPL run chase.</p>
+          </div>
+          <section class="carousel" aria-label="Famous chases" aria-roledescription="carousel">
+            <ul class="slides" id="track">
+              <li class="slide full dhoni" id="slide-dhoni" data-load="15,135,4,206">
+                <img src="photos/dhoni.webp" width="1200" height="630" alt="MS Dhoni in Chennai yellow, bat raised after a big hit at the Chinnaswamy" fetchpriority="high">
+                <div class="poster">
+                  <h2>71 off 30?<br>Give it <br class="wide">to Dhoni.</h2>
+                  <p class="sticker num">MS Dhoni <b>70*</b> off 34</p>
+                  <p class="facts num">Bangalore, 25 April 2018. Chennai won with two balls left.</p>
+                </div>
+                <p class="credit">Photo: Scroll</p>
+              </li>
+              <li class="slide left rohit" id="slide-rohit" data-load="10,87,1,188">
+                <img src="photos/rohit.webp" width="1200" height="778" alt="Rohit Sharma in Mumbai blue, hitting a ball at Eden Gardens">
+                <div class="poster">
+                  <h2>Eden <br class="wide">Gardens?<br>His garden.</h2>
+                  <p class="sticker num">Rohit Sharma <b>84*</b> off 54</p>
+                  <p class="facts num">Kolkata, 13 April 2016. Mumbai needed 101 off 60.</p>
+                </div>
+                <p class="credit">Photo: cricket.com.au</p>
+              </li>
+              <li class="slide full kohli" id="slide-kohli" data-load="10,81,0,192">
+                <img src="photos/kohli.webp" width="1200" height="630" alt="Virat Kohli raising his bat to a dark stand full of phone lights">
+                <div class="poster">
+                  <h2>Bring<br>a torch.</h2>
+                  <p class="sticker num">Virat Kohli <b>108*</b> off 58</p>
+                  <p class="facts num">Bangalore, 7 May 2016. They needed 111 off 60 against Pune.</p>
+                </div>
+                <p class="credit">Photo: Manjunath Kiran, AFP</p>
+              </li>
+              <li class="slide right watson" id="slide-watson" data-load="10,80,1,179">
+                <img src="photos/watson.webp" width="1138" height="753" alt="Shane Watson, arms wide, facing the cheering Chennai dugout after his century">
+                <div class="poster">
+                  <h2>0 off 10.<br>Then 117.</h2>
+                  <p class="sticker num">Shane Watson <b>117*</b> off 57</p>
+                  <p class="facts num">The final, 27 May 2018. Chennai needed 99 off 60.</p>
+                </div>
+                <p class="credit">Photo: AP</p>
+              </li>
+              <li class="slide left bravo" id="slide-bravo" data-load="15,106,7,166">
+                <img src="photos/bravo.webp" width="784" height="410" alt="Dwayne Bravo watching a big hit fly at the Wankhede">
+                <div class="poster">
+                  <h2>Seven down.<br>Not done.</h2>
+                  <p class="sticker num">Dwayne Bravo <b>68</b> off 30</p>
+                  <p class="facts num">Mumbai, 7 April 2018. 60 off 30, won by one wicket.</p>
+                </div>
+                <p class="credit">Photo: AFP</p>
+              </li>
+            </ul>
+            <div class="picker">
+              <button type="button" class="arrow" id="prev" aria-label="Previous chase">←</button>
+              <button type="button" data-slide="0" aria-pressed="true">Dhoni</button>
+              <button type="button" data-slide="1" aria-pressed="false">Rohit</button>
+              <button type="button" data-slide="2" aria-pressed="false">Kohli</button>
+              <button type="button" data-slide="3" aria-pressed="false">Watson</button>
+              <button type="button" data-slide="4" aria-pressed="false">Bravo</button>
+              <button type="button" class="arrow" id="next" aria-label="Next chase">→</button>
+            </div>
+          </section>
+        </div>
+        <form class="plates" onsubmit="return false" aria-label="Chase situation">
+          <div class="plate">
+            <label for="completed">Overs bowled</label>
+            <div class="plate-row">
+              <button type="button" data-for="completed" data-step="-1" aria-label="One over fewer">−</button>
+              <input id="completed" type="number" inputmode="numeric" min="6" max="19" value="15" autocomplete="off" aria-describedby="completed-error">
+              <button type="button" data-for="completed" data-step="1" aria-label="One over more">+</button>
+            </div>
+            <p class="error small" id="completed-error" role="status"></p>
+          </div>
+          <div class="plate">
+            <label for="score">Score</label>
+            <div class="plate-row">
+              <button type="button" data-for="score" data-step="-1" aria-label="One run fewer">−</button>
+              <input id="score" type="number" inputmode="numeric" min="0" max="349" value="135" autocomplete="off" aria-describedby="score-error">
+              <button type="button" data-for="score" data-step="1" aria-label="One run more">+</button>
+            </div>
+            <p class="error small" id="score-error" role="status"></p>
+          </div>
+          <div class="plate">
+            <label for="wickets">Wickets down</label>
+            <div class="plate-row">
+              <button type="button" data-for="wickets" data-step="-1" aria-label="One wicket fewer">−</button>
+              <input id="wickets" type="number" inputmode="numeric" min="0" max="9" value="4" autocomplete="off" aria-describedby="wickets-error">
+              <button type="button" data-for="wickets" data-step="1" aria-label="One wicket more">+</button>
+            </div>
+            <p class="error small" id="wickets-error" role="status"></p>
+          </div>
+          <div class="plate">
+            <label for="target">Target</label>
+            <div class="plate-row">
+              <button type="button" data-for="target" data-step="-1" aria-label="Lower target by one">−</button>
+              <input id="target" type="number" inputmode="numeric" min="1" max="350" value="206" autocomplete="off" aria-describedby="target-error">
+              <button type="button" data-for="target" data-step="1" aria-label="Raise target by one">+</button>
+            </div>
+            <p class="error small" id="target-error" role="status"></p>
+          </div>
+        </form>
+        <p class="equation num" id="equation" aria-live="polite">71 needed off 30 balls with 6 wickets in hand, 14.2 an over.</p>
+      </div>
+    </section>
+
+    <section class="wrap answer" id="answer" aria-label="What the engine says">
+      <div>
+        <h2>Win estimate for the chasing side</h2>
+        <div id="model-yes">
+          <p class="figure num" id="chance">56%</p>
+          <div class="split" aria-hidden="true"><i id="bar" style="width:56%"></i><i></i></div>
+          <p class="ends small num"><span id="chasing-end">Chasing 56%</span><span id="defending-end">Defending 44%</span></p>
+          <p class="small muted" id="price" style="margin-top:16px"></p>
+        </div>
+        <div id="model-no" class="stack" hidden style="margin-top:16px">
+          <p>The win model is fitted after 6, 10 and 15 overs only, so it gives no figure here. The match record still applies.</p>
+        </div>
+      </div>
+      <div>
+        <h2 class="num" id="past-title">Chasing side won 29 of 57 chases like this</h2>
+        <div class="tally" id="tally" aria-hidden="true"></div>
+        <p class="small"><span class="key"><i class="won"></i>Chase won</span><span class="key"><i></i>Chase lost</span></p>
+        <p class="small muted num" id="past-range" style="margin-top:12px"></p>
+        <p class="small muted" style="margin-top:12px">“Like this” means the same over, within one wicket, and within one run an over of the required rate. IPL matches from 31 March 2023 up to the 2026 final.</p>
+      </div>
+      <div>
+        <h2 class="num" id="over-title">Over 11 needs 10</h2>
+        <table class="small">
+          <caption>What the next over brought in those chases</caption>
+          <tbody>
+            <tr><th scope="row">Kept up with the rate they needed</th><td class="r" id="met"></td></tr>
+            <tr><th scope="row">Kept up and lost no wicket</th><td class="r" id="met-safe"></td></tr>
+            <tr><th scope="row">Lost at least one wicket</th><td class="r" id="fell"></td></tr>
+            <tr><th scope="row">Median runs</th><td class="r" id="median"></td></tr>
+          </tbody>
+        </table>
+        <div class="actions">
+          <button type="button" class="btn btn-quiet" id="copy">Copy link to this chase</button>
+        </div>
+        <p class="small muted" id="copied" role="status" style="margin-top:8px;min-height:1.45em"></p>
+      </div>
+    </section>
+
+    <section class="story section">
+      <div class="wrap">
+        <div class="stack">
+          <h2>Dhoni twice made a call the model gave about 2%</h2>
+          <p>In the 2018 final, Chennai needed someone for the 10th over. The rotation model expected Dwayne Bravo. Dhoni gave Deepak Chahar his fourth and last over, and it cost three runs.</p>
+          <p>He had done the same to Hyderabad five days earlier in the qualifier. The model gave Chahar 2.2% that night too, and that over also cost three.</p>
+          <p class="muted">Two good overs do not prove Bravo would have cost more. They do show where a captain left the usual pattern, which is what the model is for.</p>
+          <div class="actions"><a class="btn btn-quiet" href="chennai-2018.html">See all 221 calls</a></div>
+        </div>
+        <figure>
+          <div class="bars num" role="img" aria-label="Model chances for over 10 of the 2018 final: Dwayne Bravo 37.7%, Karn Sharma 33.0%, Someone new 10.5%, Lungi Ngidi 8.5%, Shardul Thakur 8.0%, Deepak Chahar 2.2%">
+            <div><span>Dwayne Bravo</span><span class="track"><i style="width:100.0%"></i></span><span class="r">37.7%</span></div>
+            <div><span>Karn Sharma</span><span class="track"><i style="width:87.7%"></i></span><span class="r">33.0%</span></div>
+            <div><span>Someone new</span><span class="track"><i style="width:28.0%"></i></span><span class="r">10.5%</span></div>
+            <div><span>Lungi Ngidi</span><span class="track"><i style="width:22.5%"></i></span><span class="r">8.5%</span></div>
+            <div><span>Shardul Thakur</span><span class="track"><i style="width:21.4%"></i></span><span class="r">8.0%</span></div>
+            <div class="picked"><span>Deepak Chahar</span><span class="track"><i style="width:6.0%"></i></span><span class="r">2.2%</span></div>
+          </div>
+          <figcaption class="small muted" style="margin-top:16px">Model chances for over 10 of the 2018 final, using only matches played before that day.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap two">
+        <div class="stack">
+          <h2>It is no use before play starts, and it says so</h2>
+          <p>None of the pre-match models reliably beat a coin flip over 528 matches. Once a chase is under way, the scoreboard carries real information.</p>
+          <p><a href="evidence.html">Read the full record, including what failed</a></p>
+        </div>
+        <table>
+          <caption>How often the scoreboard model favoured the eventual winner, IPL 2018 to 2026. Each season was scored by a model fitted on earlier years.</caption>
+          <thead><tr><th scope="col">When it was asked</th><th scope="col" class="r">Right</th><th scope="col" class="r">Share</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">First innings, 6 overs</th><td class="r">361 of 601</td><td class="r">60%</td></tr>
+            <tr><th scope="row">Innings break</th><td class="r">405 of 601</td><td class="r">67%</td></tr>
+            <tr><th scope="row">Chase, 6 overs</th><td class="r">447 of 601</td><td class="r">74%</td></tr>
+            <tr><th scope="row">Chase, 10 overs</th><td class="r">461 of 592</td><td class="r">78%</td></tr>
+            <tr><th scope="row">Chase, 15 overs</th><td class="r">478 of 563</td><td class="r">85%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="story section">
+      <div class="wrap">
+        <div class="stack">
+          <h2>Run it on your own matches</h2>
+          <p>The Python toolkit goes further than this page. Give it the bowlers used so far and it plans legal rotations for the remaining overs. It covers the IPL, BBL, PSL, CPL and Syed Mushtaq Ali Trophy.</p>
+          <p>Commercial use is allowed. If you change the code and offer it to users over a network, you must share your version’s source with them.</p>
+          <div class="actions">
+            <a class="btn btn-quiet" href="https://github.com/fxsipudx/creaselab/blob/HEAD/docs/tactics.md">Read the planner guide</a>
+          </div>
+        </div>
+        <pre tabindex="0" aria-label="Setup commands"><code>git clone https://github.com/fxsipudx/creaselab.git
+cd creaselab
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python data.py download ipl_json.zip
+python forecast.py predict --fixture example.json</code></pre>
+      </div>
+    </section>
+  </main>
+  <footer class="foot ground">
+    <div class="wrap">
+      <div class="stack">
+        <h2>Built on public scorecards</h2>
+        <p class="muted">Ball-by-ball records come from <a href="https://cricsheet.org/">Cricsheet</a>. CreaseLab is an independent project with no link to the IPL, the BCCI, any team or any player pictured. Its estimates describe past matches. They are not betting advice.</p>
+        <p class="muted">Copyright 2026 Shubham Jena. The source code is under <a href="https://github.com/fxsipudx/creaselab/blob/HEAD/LICENSE">AGPL-3.0</a>.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Chase board</a></li>
+        <li><a href="chennai-2018.html">Chennai 2018</a></li>
+        <li><a href="evidence.html">Evidence</a></li>
+        <li><a href="https://github.com/fxsipudx/creaselab">Source code on GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="data/engine-data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/board.js"></script>
+</body>
+</html>

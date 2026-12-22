@@ -1,0 +1,18 @@
+# CreaseLab website
+
+Static pages with no build step or dependencies. Open `index.html`, or serve
+the folder: `python3.11 -m http.server --directory website 8000`.
+
+- `python website/build_data.py` regenerates `data/` and the test vectors from
+  the engine. It needs `ipl_json.zip` and the local result folders.
+- `node website/test/parity.js` checks the browser engine against the Python.
+- Match counts in the HTML text and tables are written by hand. Update them
+  when the data changes.
+- Point the host's 404 page at `404.html`. Social previews need the full
+  site address in each page's `og:image` tag once a domain is chosen.
+
+The font is Anek Latin by Ek Type, under the licence in `fonts/OFL.txt`.
+
+Player photos in `photos/` are press photos, for personal use only. That folder is
+ignored by git so they stay out of the public repository. Do not publish them
+without a licence.

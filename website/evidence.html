@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evidence, including what failed: CreaseLab</title>
+  <meta name="description" content="How CreaseLab’s IPL models scored on past seasons, how far to trust a win estimate, and which ideas were tested and dropped.">
+  <meta name="theme-color" content="#0f3d36">
+  <meta property="og:title" content="Evidence, including what failed: CreaseLab">
+  <meta property="og:description" content="How CreaseLab’s IPL models scored on past seasons, how far to trust a win estimate, and which ideas were tested and dropped.">
+  <meta property="og:image" content="og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="index.html"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M1 17.5h32M7 9v14M27 9v14" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M13.5 1v12M17 1v12M20.5 1v12" stroke="currentColor" stroke-width="1.8"/></svg>CreaseLab</a>
+      <nav aria-label="Main">
+        <a href="index.html">Chase board</a>
+        <a href="chennai-2018.html">Chennai 2018</a>
+        <a href="evidence.html" aria-current="page">Evidence</a>
+      </nav>
+      <a class="btn btn-main" href="https://github.com/fxsipudx/creaselab">Get the code</a>
+    </div>
+  </header>
+  <main id="main">
+    <div class="wrap page-head">
+      <h1>What held up, and what did not</h1>
+      <p>Every figure here comes from replaying past IPL seasons with models fitted on earlier ones. Those seasons were studied many times while the models were built, so none of this counts as a fresh test.</p>
+    </div>
+    <section class="wrap two" style="padding-bottom:96px">
+      <div class="stack">
+        <h2>When it said 72%, chases were won 70% of the time</h2>
+        <p>Each dot groups past chases by the estimate they were given after 10 overs. Dots on the dotted line would be perfect. The bars show how much each group could move by chance.</p>
+        <p class="readout num" id="readout" role="status">Point at a dot, or tab to it, for the match counts.</p>
+      </div>
+      <figure>
+        <p class="small muted">Share of those chases won</p>
+        <svg id="calibration" class="chart" viewBox="0 0 580 456" role="group" aria-label="Win estimate against actual win rate after 10 overs of the chase"></svg>
+      </figure>
+    </section>
+    <section class="story section">
+      <div class="wrap">
+        <div class="stack">
+          <h2>Before a ball is bowled, a coin does as well</h2>
+          <p>Log loss punishes confident mistakes, and lower is better. A coin flip scores 0.693. The best pre-match model came in a hair under that, well within chance.</p>
+          <p>At the innings break the picture changes. A simple model using only the first-innings score picked 362 of 520 winners.</p>
+        </div>
+        <table>
+          <caption>IPL 2018 to 2025. The innings-break row leaves out shortened and revised matches.</caption>
+          <thead><tr><th scope="col">What the model knew</th><th scope="col" class="r">Matches</th><th scope="col" class="r">Log loss</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Nothing, a 50/50 guess</th><td class="r">528</td><td class="r">0.693</td></tr>
+            <tr><th scope="row">Teams and form, before the toss</th><td class="r">528</td><td class="r">0.692</td></tr>
+            <tr><th scope="row">Teams and line-ups, after the toss</th><td class="r">528</td><td class="r">0.695</td></tr>
+            <tr><th scope="row">First-innings score</th><td class="r">520</td><td class="r">0.577</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap two">
+        <div class="stack">
+          <h2>Ideas that were tested and left out</h2>
+          <p>Several sounded right. They stay in the repository so anyone can rerun them.</p>
+          <p><a href="https://github.com/fxsipudx/creaselab/blob/HEAD/RESEARCH.md">See the full research index</a></p>
+        </div>
+        <table>
+          <caption>A selection from the research notes</caption>
+          <thead><tr><th scope="col">Question</th><th scope="col">What happened</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Do head-to-head records help forecast an over?</th><td>No. Past meetings between batter and bowler failed in all five leagues.</td></tr>
+            <tr><th scope="row">Do bowlers’ remaining overs help pick the winner?</th><td>No reliable improvement in the IPL.</td></tr>
+            <tr><th scope="row">Do the batters still to come sharpen a score forecast?</th><td>No clear improvement across 5,910 checkpoints.</td></tr>
+            <tr><th scope="row">Can we guess the next bowler?</th><td>Better than simple rotation in all five leagues, but it barely improved run or wicket forecasts.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="story section">
+      <div class="wrap">
+        <div class="stack">
+          <h2>Check the arithmetic yourself</h2>
+          <p>One command recomputes the pre-match and innings-break scores from the saved predictions. It needs Python 3.11 and nothing else.</p>
+          <p>It checks the sums. It cannot show how the models will do on matches still to come, and nothing here establishes a betting advantage.</p>
+        </div>
+        <pre tabindex="0" aria-label="Verification command"><code>git clone https://github.com/fxsipudx/creaselab.git
+cd creaselab
+python3.11 verify_evidence.py</code></pre>
+      </div>
+    </section>
+  </main>
+  <footer class="foot ground">
+    <div class="wrap">
+      <div class="stack">
+        <h2>Built on public scorecards</h2>
+        <p class="muted">Ball-by-ball records come from <a href="https://cricsheet.org/">Cricsheet</a>. CreaseLab is an independent project with no link to the IPL, the BCCI, any team or any player pictured. Its estimates describe past matches. They are not betting advice.</p>
+        <p class="muted">Copyright 2026 Shubham Jena. The source code is under <a href="https://github.com/fxsipudx/creaselab/blob/HEAD/LICENSE">AGPL-3.0</a>.</p>
+      </div>
+      <ul>
+        <li><a href="index.html">Chase board</a></li>
+        <li><a href="chennai-2018.html">Chennai 2018</a></li>
+        <li><a href="evidence.html">Evidence</a></li>
+        <li><a href="https://github.com/fxsipudx/creaselab">Source code on GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="data/evidence-data.js"></script>
+  <script src="js/evidence.js"></script>
+</body>
+</html>
