@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Does written commentary hold what the market knows?](docs/research/commentary.md) | No. Real text did no better than text swapped between matches. The market seems to gain on v3 during the chase. |
 | [What does the market see that we do not?](docs/research/market-gap.md) | About 30% of its disagreement with v3 comes true. Joint player ratings plus a market-taught correction: -.0066 pooled, but no gain in the IPL or BBL. Exploratory. |
 | [Do mis-hits show what the scorecard hides?](docs/research/mis-hits.md) | No. Remaining-run error 21.51 to 21.49, interval across zero. More mis-hits went with slightly more runs later. |
 | [Can one smooth model cover every ball?](docs/research/every-ball.md) | As accurate as v1 across 2,403 matches, not proven better. Neither clearly beats a run-rate rule. Live page only. |

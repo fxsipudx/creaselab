@@ -28,3 +28,33 @@ matches, and the slope in 2 has a 95% lower endpoint above zero.
 
 If it passes, the scoring must be repeated on matches not used here before the
 live page uses it. ESPN's text stays local and is not published.
+
+## Result: fail
+
+All 518 pieces were scored. Stage and v3 explain 13.1% of the gap on unseen
+matches; adding the text lowers that to 9.4%. It beat 47.8% of 1,000 runs with
+the text swapped between matches, where 95% was needed. The slope on v3's next
+move was +0.68 [-0.28, +1.55]. Winner loss did not change (+.000 [-.002,
++.003]).
+
+The test is small and the readers were small models scoring pieces out of
+context, so a weak signal could be missed. It gives no reason to use the text.
+
+## Follow-up, exploratory: when does the market pull ahead?
+
+Splitting each gap into the market's average view so far in the match and what
+is new, and asking how much shows up in v3 five overs later:
+
+| | Long-held view | New |
+| --- | --- | --- |
+| All | +.25 [-.08, +.54] | +.35 [+.04, +.61] |
+| Overs 7-15, first innings | +.03 [-.33, +.27] | -.02 [-.37, +.24] |
+| Chase, overs 1-6 | +.44 [-.16, +.99] | +.19 [-.12, +.51] |
+| Chase, overs 7-14 | +.14 [-1.06, +1.07] | +.50 [-.04, +1.06] |
+
+The point estimates sit in the chase, not the first innings, but the stage
+splits are too wide to be sure. Overreaction by v3 to the last two overs does
+not explain it (-.07 [-.24, +.09]).
+
+Mixing 30% of the market into v3's log-odds changed winner loss by -.0065
+[-.0139, -.0001], the best supported of four weights tried on 71 matches.
