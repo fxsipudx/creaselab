@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [What does the market see that we do not?](docs/research/market-gap.md) | About 30% of its disagreement with v3 comes true. Joint player ratings plus a market-taught correction: -.0066 pooled, but no gain in the IPL or BBL. Exploratory. |
 | [Do mis-hits show what the scorecard hides?](docs/research/mis-hits.md) | No. Remaining-run error 21.51 to 21.49, interval across zero. More mis-hits went with slightly more runs later. |
 | [Can one smooth model cover every ball?](docs/research/every-ball.md) | As accurate as v1 across 2,403 matches, not proven better. Neither clearly beats a run-rate rule. Live page only. |
 | [Is the next scoreboard revision predictable out of year?](docs/research/forecast-consistency.md) | FAIL: augmented vs zero revision MSE -.000048, paired 95% [-.000386,+.000302], across 2,858 held-year transitions from 478 matches (2020-26). Keep v1. |
