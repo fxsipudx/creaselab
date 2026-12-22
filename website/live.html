@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live match: CreaseLab</title>
+  <meta name="description" content="Follow a Big Bash or IPL match ball by ball: who is likely to win, what the next ball changes, and the overs that turned it.">
+  <meta name="theme-color" content="#0f3d36">
+  <meta property="og:title" content="Live match: CreaseLab">
+  <meta property="og:description" content="Follow a Big Bash or IPL match ball by ball: who is likely to win, what the next ball changes, and the overs that turned it.">
+  <meta property="og:image" content="og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://site.api.espn.com" crossorigin>
+  <link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="index.html"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M1 17.5h32M7 9v14M27 9v14" stroke="currentColor" stroke-width="2.4" fill="none"/><path d="M13.5 1v12M17 1v12M20.5 1v12" stroke="currentColor" stroke-width="1.8"/></svg>CreaseLab</a>
+      <nav aria-label="Main">
+        <a href="live.html" aria-current="page">Live</a>
+        <a href="index.html">Chase board</a>
+        <a href="chennai-2018.html">Chennai 2018</a>
+        <a href="evidence.html">Evidence</a>
+      </nav>
+      <a class="btn btn-main" href="https://github.com/fxsipudx/creaselab">Get the code</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="ground live-top">
+      <div class="wrap">
+        <form class="chooser" onsubmit="return false" aria-label="Choose a match">
+          <div><label for="league">Competition</label><select id="league"><option value="bbl">Big Bash</option><option value="ipl">IPL</option></select></div>
+          <div><label for="match">Match</label><select id="match"><option>Loading</option></select></div>
+          <p id="status" class="muted num">Looking for matches</p>
+        </form>
+        <h1 id="live-title" class="num" aria-live="polite">Finding the match</h1>
+        <p id="live-sub" class="live-sub num"></p>
+        <div id="chance-box" class="duel num" hidden>
+          <p><span id="first-name"></span><b id="first-chance"></b></p>
+          <p class="r"><span id="second-name"></span><b id="second-chance"></b></p>
+          <div class="live-split" aria-hidden="true"><i id="live-bar"></i></div>
+        </div>
+        <p id="no-model" class="live-sub" hidden></p>
+      </div>
+    </section>
+    <noscript><p class="wrap" style="padding-block:48px">The live screen needs JavaScript to read the score.</p></noscript>
+    <section class="wrap live-graph" id="graph-part" hidden>
+      <h2>How the match has moved</h2>
+      <svg id="graph" class="chart" role="img" aria-label="Win chance after every ball. The slider below reads out each one."></svg>
+      <label for="scrub" class="small">Go to any ball. Red dots are wickets.</label>
+      <input id="scrub" type="range" min="0" max="1" value="0">
+      <p id="ball-text" class="num ball-text"></p>
+    </section>
+    <div class="wrap live-grid">
+      <section id="next-part" hidden>
+        <h2 id="next-title">What the next ball does</h2>
+        <table>
+          <thead><tr><th scope="col">Next ball</th><th scope="col" class="r">Win chance</th><th scope="col" class="r">Points</th></tr></thead>
+          <tbody id="next"></tbody>
+        </table>
+      </section>
+      <section id="people-part" hidden>
+        <h2>In the middle</h2>
+        <table>
+          <thead><tr><th scope="col">Batter</th><th scope="col" class="r">Runs</th><th scope="col" class="r">Balls</th></tr></thead>
+          <tbody id="batters"></tbody>
+        </table>
+        <table style="margin-top:24px">
+          <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">Figures</th><th scope="col" class="r">Overs left</th></tr></thead>
+          <tbody id="bowlers"></tbody>
+        </table>
+      </section>
+      <section id="past-part" hidden>
+        <h2 id="past-title"></h2>
+        <div class="tally" id="tally" aria-hidden="true"></div>
+        <p class="small muted" id="past-note"></p>
+      </section>
+      <section id="turns-part" hidden>
+        <h2>The overs that turned it</h2>
+        <ul id="turns" class="turns"></ul>
+      </section>
+    </div>
+    <section class="live-trust">
+      <div class="wrap live-about stack">
+        <h2>How far to trust this</h2>
+        <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
+        <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="foot ground">
+    <div class="wrap">
+      <div class="stack">
+        <h2>Built on public scorecards</h2>
+        <p class="muted">Ball-by-ball records come from <a href="https://cricsheet.org/">Cricsheet</a>. CreaseLab is an independent project with no link to the IPL, the BCCI, any team or any player pictured. Its estimates describe past matches. They are not betting advice.</p>
+        <p class="muted">Copyright 2026 Shubham Jena. The source code is under <a href="https://github.com/fxsipudx/creaselab/blob/HEAD/LICENSE">AGPL-3.0</a>.</p>
+      </div>
+      <ul>
+        <li><a href="live.html">Live match</a></li>
+        <li><a href="index.html">Chase board</a></li>
+        <li><a href="chennai-2018.html">Chennai 2018</a></li>
+        <li><a href="evidence.html">Evidence</a></li>
+        <li><a href="https://github.com/fxsipudx/creaselab">Source code on GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
+  <script src="data/live-data.js"></script>
+  <script src="js/curve.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/live.js"></script>
+</body>
+</html>

@@ -46,3 +46,35 @@ Seasons 2018-26, IPL, BBL, PSL, CPL and SMAT, each fitted separately.
 
 These seasons have been studied many times, so a pass allows use on the live
 screen with its own public record. It is not proof of a better forecast.
+
+## Result: good enough to show, not proven better
+
+The first run exposed a bug. The runs table is lifted in rare states, the
+spread was not, and the spread collapsed there (at worst a wicket "helped" the
+batting side by 61 points). The specification asked for one chain, so the code
+was corrected and the same test rerun. Both runs are given.
+
+| Check, 2,403 decided matches | First run | Corrected |
+| --- | --- | --- |
+| v3 minus v1, pooled | -.0029 [-.0071, +.0013] | -.0034 [-.0076, +.0008] |
+| v3 minus run-rate rule | -.0037 [-.0090, +.0015] | -.0042 [-.0094, +.0009] |
+| v1 minus run-rate rule | -.0008 [-.0030, +.0014] | same |
+| Move on a dot or single, IPL: v3, v2 | .490, .426 points | .494, .426 |
+
+1. **Accuracy: passes for display**, does not replace v1. IPL alone was -.0063
+   [-.0150, +.0023], mostly from 2026. PSL was worse, +.0121 [-.0024, +.0266].
+2. **Simple baseline: fails.** v3 does not clearly beat run rate, wickets and
+   balls left. Neither does v1 pooled, which had not been tested before.
+3. **Smoothness: fails**, slightly rougher than v2.
+4. **Sense:** a run never hurt. A wicket still helped by up to 0.2 points in
+   lopsided states, so the shipped version takes the least favourable value
+   among states with no more wickets down. 181,746 grid states then pass.
+
+**Use:** the live page shows v3 because it covers every ball. v1 stays in its
+own ledger. `ledger/live` records v1, v3 and the run-rate rule at the same
+moments, so later matches can settle which is best.
+
+**Known flaw, exploratory check.** The innings are fitted separately, and the
+chance moves 5.1 points on average between the last ball of the first innings
+and the break (90th percentile 12.0). Scoring the first innings through the
+chase model cuts this to 1.8 with loss +.0012 [-.0008, +.0033]. Not adopted.

@@ -5,6 +5,10 @@ the folder: `python3.11 -m http.server --directory website 8000`.
 
 - `python website/build_data.py` regenerates `data/` and the test vectors from
   the engine. It needs `ipl_json.zip` and the local result folders.
+- `python -m companion.export` rebuilds the live page's model. Run it after
+  31 December and after refreshing an archive. `node website/test/curve-parity.js`
+  checks it.
+- `python -m companion.record bbl MATCH_ID` logs one live match.
 - `node website/test/parity.js` checks the browser engine against the Python.
 - Match counts in the HTML text and tables are written by hand. Update them
   when the data changes.

@@ -110,6 +110,9 @@ def issue(root, league, mid, request, *, artifact=None, artifact_hash=None):
             version = "pre-trees-v1"
             through = prediction["through"]
     else:
+        if state.get("limit") != 120:
+            # v1 was only ever fitted on full innings. Shortened games give nonsense.
+            raise ValueError("Scoreboard v1 supports 120-ball innings only")
         if (
             set(state) != {"first", "point", "score", "wickets", "target", "limit"}
             or state["first"] not in teams

@@ -1,0 +1,140 @@
+"""Watch one live match and put each v1 checkpoint in the ledger as it happens.
+
+    python -m companion.record bbl 1545506
+
+A checkpoint the feed did not show cleanly is skipped and never filled in later.
+"""
+
+import argparse
+import json
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import ledger
+from companion.feed import SERIES, URL, checkpoint, digest, fetch, snapshot
+from companion import lite
+from companion.models import scoreboard_v1
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def request(league, snap, point, raw, at):
+    state = None
+    if point != "pre":
+        state = dict(
+            first=snap.first,
+            point=point,
+            score=snap.score,
+            wickets=snap.wickets,
+            target=snap.target,
+            limit=120,
+        )
+    return dict(
+        teams=list(snap.teams),
+        start=snap.start,
+        cutoff=at.isoformat(),
+        source=f"{URL.format(SERIES[league])} body_sha256={digest(raw)}",
+        state=state,
+    )
+
+
+def shadow(root, league, mid, row):
+    """Save what the live page's model and the simple rule said at the same moment.
+
+    Kept apart from the v1 ledger, whose protocol covers v1 alone.
+    """
+    s, point = row["input"]["state"], row["point"]
+    m = lite.load(league, ledger.stamp(row["input"]["start"]).year)
+    done = 0 if point == "break" else 6 * int(point[5:])
+    state = (int(s["target"] is not None), done, s["score"], s["wickets"], s["target"])
+    out = dict(
+        id=mid,
+        league=league,
+        point=point,
+        issued=datetime.now(timezone.utc).isoformat(),
+        team=row["team"],
+        state=s,
+        scoreboard_v1=row["p"],
+        curve_v3=lite.first_win(m, state),
+        run_rate=lite.simple_first_win(m, point, s["score"], s["wickets"], s["target"]),
+        model_file=digest(lite.DATA.read_bytes()),
+    )
+    ledger.append(root / "live" / league / mid / f"{point}.jsonl", out)
+    return out
+
+
+def say(text):
+    print(f"{datetime.now(timezone.utc):%H:%M:%S} {text}", flush=True)
+
+
+def step(league, mid, before, body, raw, at, root):
+    """Handle one poll. Returns the new snapshot, or None if the match is absent."""
+    event = next((e for e in body.get("events", []) if str(e["id"]) == mid), None)
+    if event is None:
+        return None
+    snap = snapshot(event)
+    folder = root / league / mid
+    start = ledger.stamp(snap.start)
+    if snap.phase == "pre" and at < start and not (folder / "pre.jsonl").exists():
+        ledger.issue(root, league, mid, request(league, snap, "pre", raw, at))
+        say("pre-match control saved")
+    point = checkpoint(before, snap)
+    if point and not (folder / f"{point}.jsonl").exists():
+        path, pin = scoreboard_v1(league, start.year)
+        row = ledger.issue(
+            root,
+            league,
+            mid,
+            request(league, snap, point, raw, at),
+            artifact=path,
+            artifact_hash=pin,
+        )
+        both = shadow(root, league, mid, row)
+        say(
+            f"{point}: {snap.score}/{snap.wickets}, {snap.first} v1 {row['p']:.1%}, "
+            f"v3 {both['curve_v3']:.1%}, run rate {both['run_rate']:.1%}"
+        )
+    if snap.phase == "done" and snap.winner and not (folder / "result.jsonl").exists():
+        if folder.exists():
+            ledger.settle(root, league, mid, snap.winner, URL.format(SERIES[league]))
+            say(f"settled: {snap.winner}")
+    return snap
+
+
+def watch(league, mid, root, every=12, hours=7):
+    before = None
+    seen = ROOT / "feed-observations" / league / f"{mid}.jsonl"
+    seen.parent.mkdir(parents=True, exist_ok=True)
+    stop = time.monotonic() + hours * 3600
+    while time.monotonic() < stop:
+        try:
+            body, raw, at = fetch(league)
+        except (OSError, ValueError) as error:
+            say(f"feed unavailable: {error}")
+            time.sleep(every)
+            continue
+        try:
+            snap = step(league, mid, before, body, raw, at, root)
+        except (KeyError, TypeError, ValueError, LookupError) as error:
+            say(f"skipped a poll: {error!r}")
+            snap = None
+        if snap:
+            if snap != before:
+                with seen.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(dict(at=at.isoformat(), **snap.data())) + "\n")
+            before = snap
+            if snap.phase == "done":
+                say(f"finished: {snap.note}")
+                return snap
+        time.sleep(60 if snap and snap.phase == "pre" else every)
+    say("stopped at the time limit")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("league", choices=sorted(SERIES))
+    p.add_argument("id")
+    p.add_argument("--root", type=Path, default=ROOT / "ledger")
+    a = p.parse_args()
+    watch(a.league, a.id, a.root)
