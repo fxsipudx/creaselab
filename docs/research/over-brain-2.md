@@ -26,3 +26,22 @@ Each league is reported alone. Wickets are shown for a league only if it passes
 there.
 
 2024-26 was seen in the first study, for W only, not for these candidates.
+
+## Development, 2020-23
+
+Several builds were tried here, which is what these seasons are for. M hurt runs
+(+.054), because it replaced each bowler's own rating with one split across his
+type. X was added: his rating stays, and only what is special about the pairing
+is added, with one weight for the innings.
+
+| Against W | Runs, 90% interval | Wickets, 90% interval |
+| --- | --- | --- |
+| M | +.0538 [+.0397, +.0685] | **-.0008 [-.0013, -.0003]** |
+| X | -.0244 [-.0483, -.0004] | +.0001 [-.0000, +.0002] |
+| **X and D** | **-.0300 [-.0552, -.0047]** | +.0001 [-.0001, +.0002] |
+| D | -.0033 [-.0155, +.0088] | +.0000 [-.0002, +.0003] |
+| C | +.0078 [-.0005, +.0162] | -.0000 [-.0003, +.0003] |
+| R | +.0081 [+.0010, +.0155] | -.0005 [-.0011, +.0000] |
+
+**Sent to the exam:** X and D for runs, M for wickets. Fixed before 2024-26 was
+scored.
