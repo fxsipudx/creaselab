@@ -42,3 +42,20 @@ now. From the bowling brain, which passed its exam: which bowler left is the
 one to go after.
 
 Development on 2020-23. Seasons 2024-26 are opened once.
+
+## Development, 2020-23
+
+The first start model was too modest: real gaps between batters were 1.7 times
+what it said. It gave one weight to every phase and fitted the situation before
+the batter. Now each phase has its weight and the two are fitted in turns.
+
+| 90% interval | Runs a ball | Dismissals, x1000 |
+| --- | --- | --- |
+| P against S | -.0053 [-.0073, -.0033] | -.068 [-.096, -.039] |
+| M against P | +.0004 [+.0000, +.0008] | +.000 [-.005, +.006] |
+
+The choice model beat the position rule by .048 log loss and named the next
+batter 67% of the time against 64%.
+
+**Sent to the exam:** the choice model and P. Match-ups are dropped. Fixed
+before 2024-26 was scored.
