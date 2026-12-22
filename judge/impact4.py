@@ -4,12 +4,12 @@ import numpy as np
 from datetime import date,timedelta
 from cricket import load
 from companion import bench
-R=json.load(open('leap-results/fun/impact-options.json'));M=load('ipl_json.zip');H=bench.History(M)
+R=json.load(open('leap-results/fun/impact-options.json'));M=load('ipl_json.zip');from companion.captain import espn;H=bench.History(M,bench.espn_names('leap-results/espn-impact',espn()))
 def build(stale):
     X=[];miss=0
     for r in R:
         m=H.match[r['id']];d=(date.fromisoformat(r['day'])-timedelta(days=stale)).isoformat() if stale else r['day']
-        view=H.before(d);ids=[view.find(o,r['team'],H.sheet(m)) for o in r['options']];miss+=ids.count(None);X.append(bench.features(view,ids,H.first(m)==r['team'],H.eleven(m,r['team'])))
+        view=H.before(d);ids=[view.find(o,H.sheet(m)) for o in r['options']];miss+=ids.count(None);X.append(bench.features(view,ids,H.first(m)==r['team'],H.eleven(m,r['team'])))
     return X,miss
 mid=np.array([r['id'] for r in R]);yr=np.array([r['day'][:4] for r in R]);k=np.array([r['k'] for r in R]);rng=np.random.default_rng(10);fold=dict(zip(sorted(set(mid)),rng.permutation(len(set(mid)))%20));fo=np.array([fold[i] for i in mid])
 def score(X,nm,groups):

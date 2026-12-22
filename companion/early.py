@@ -80,6 +80,13 @@ def chances(x, mean, scale, beta):
     return p / p.sum()
 
 
+def change(xi, g, ball):
+    """Someone came on and someone went off, before this ball."""
+    for q in ball.get("replacements", {}).get("match", []):
+        xi[q["team"]].add(g[q["in"]])
+        xi[q["team"]].discard(g.get(q.get("out"), ""))
+
+
 def rows(league, use, games, fits):
     """Every choice in overs 1-6, with what happened."""
     matches, out, off = load(f"{league}_json.zip"), [], 0
@@ -96,8 +103,11 @@ def rows(league, use, games, fits):
             spells, pair, balls, score, lost, prev = defaultdict(list), [], [], 0, 0, None
             for o in inn["overs"]:
                 n, who, net = o["over"], g[o["deliveries"][0]["bowler"]], [0, 0]
-                if n > 5:
-                    break
+                if n > 5:  # only the changes of side matter now, for the other innings
+                    for b in o["deliveries"]:
+                        change(xi, g, b)
+                    continue
+                change(xi, g, o["deliveries"][0])  # a swap before the over comes before the choice
                 for p in xi[side]:
                     if p not in known:
                         known[p] = record(use, games, fits[year], p, day)
@@ -121,10 +131,8 @@ def rows(league, use, games, fits):
                                     pair=here, bl=balls[:upto], r=net[0], w=net[1], prev=prev))
                 else:
                     off += 1
-                for b in o["deliveries"]:
-                    for q in b.get("replacements", {}).get("match", []):
-                        xi[q["team"]].add(g[q["in"]])
-                        xi[q["team"]].discard(g.get(q.get("out"), ""))
+                for b in o["deliveries"][1:]:
+                    change(xi, g, b)
                 spells[who].append(n)
                 prev = net[0] - 5.5 * net[1]
             target = sum(b["runs"]["total"] for o in inn["overs"] for b in o["deliveries"]) + 1

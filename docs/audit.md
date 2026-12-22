@@ -52,4 +52,7 @@ saved with a score that was not the score at the end of the over:
 In 1545506 the scoreboard ticked over to 6.0 overs before adding the last boundary. The
 chase10 score was also behind, but its polls were not kept. **The saved files are left as
 they were. Leave these two out of any score.** The recorder now saves a checkpoint only if
-the ball list agrees, which also stops a wide in the next over from getting in.
+the ball list agrees, which also stops a wide in the next over from getting in. From
+22 December 2026 the same check covers the target at the innings break, the ball list is put in
+order first, a late ball list is asked for again, and a checkpoint that still cannot be saved
+is written to `missed.jsonl` with the match, so gaps can be counted.

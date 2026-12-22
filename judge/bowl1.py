@@ -18,6 +18,7 @@ for mid,m in M:
         for o in inn['overs']:
             n=o['over'];who=g[o['deliveries'][0]['bowler']]
             if n>19: break
+            for q in o['deliveries'][0].get('replacements',{}).get('match',[]): xi[q['team']].add(g[q['in']]);xi[q['team']].discard(g.get(q.get('out'),''))
             h=ratings.phase(n)
             for p in xi[fld]:
                 if p not in hb: hb[p]=F.habit(use,p,day)

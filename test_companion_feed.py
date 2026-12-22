@@ -72,7 +72,7 @@ class Feed(unittest.TestCase):
 
     def test_a_wide_after_the_over_is_not_part_of_it(self):
         def ball(legal, runs, wickets=1, period=1):
-            return dict(period=period, innings=dict(balls=legal, runs=runs, wickets=wickets))
+            return dict(period=period, sequence=period * 100000 + legal * 100 + runs, innings=dict(balls=legal, runs=runs, wickets=wickets))
 
         over = [ball(35, 43), ball(36, 44)]
         clean, late = snapshot(event(one=at(44, 1, 6))), snapshot(event(one=at(45, 1, 6)))
@@ -86,10 +86,65 @@ class Feed(unittest.TestCase):
     def test_a_score_that_catches_up_is_tried_again(self):
         # Seen live on 1545506: 6.0 overs showed 95/1, then 100/1 once the four was added.
         early, right = snapshot(event(one=at(95, 1, 6))), snapshot(event(one=at(100, 1, 6)))
-        over = [dict(period=1, innings=dict(balls=36, runs=100, wickets=1))]
+        over = [dict(period=1, sequence=n, innings=dict(balls=n, runs=r, wickets=1)) for n, r in ((35, 96), (36, 100))]
         self.assertFalse(clean_end(early, over))
         self.assertEqual(checkpoint(early, right), "first6")
         self.assertTrue(clean_end(right, over))
+
+    def test_the_order_of_the_ball_list_does_not_matter(self):
+        def ball(q, legal, runs):
+            return dict(period=1, sequence=q, innings=dict(balls=legal, runs=runs, wickets=1))
+
+        over = [ball(1, 35, 43), ball(2, 36, 44), ball(3, 36, 45)]  # the last is a wide in the seventh
+        clean, late = snapshot(event(one=at(44, 1, 6))), snapshot(event(one=at(45, 1, 6)))
+        for items in (over, over[::-1], [over[1], over[2], over[0]]):
+            self.assertTrue(clean_end(clean, items))
+            self.assertFalse(clean_end(late, items))
+        self.assertFalse(clean_end(late, over[2:]))  # the over's last ball was never seen
+
+    def test_the_target_at_the_break_is_checked(self):
+        def ball(q, legal, runs, wickets=1, period=1):
+            return dict(period=period, sequence=q, innings=dict(balls=legal, runs=runs, wickets=wickets))
+
+        early, right = snapshot(event(one=at(175, 1, 20))), snapshot(event(one=at(179, 1, 20)))
+        self.assertEqual((early.target, right.target), (176, 180))
+        done = [ball(1, 119, 175), ball(2, 120, 179)]
+        self.assertTrue(clean_end(right, done))
+        self.assertFalse(clean_end(early, done))
+        self.assertFalse(clean_end(early, done[:1]))  # both are waiting for the last ball
+        self.assertFalse(clean_end(right, done + [ball(3, 1, 4, 0, 2)]))  # the chase has begun
+        self.assertTrue(clean_end(snapshot(event(one=at(149, 10, 19.5))), [ball(1, 119, 149, 10)]))
+        with mock.patch.object(record, "ball_list", return_value=done), mock.patch.object(record.time, "sleep"):
+            self.assertFalse(record.confirmed("bbl", "1", early))
+            self.assertTrue(record.confirmed("bbl", "1", right))
+
+    def replay(self, polls, lists):
+        """Run polls through the recorder with the ball list seen at each one."""
+        fake = mock.Mock(archive_hash="x", through="2026-01-01", artifact_hash="pin")
+        fake.predict.return_value = 0.4
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(record, "scoreboard_v1", return_value=("artifact", "pin")), mock.patch(
+            "ledger.load_artifact", return_value=fake
+        ), mock.patch.object(record, "say"), mock.patch.object(record.lite, "load", return_value=dict(REAL, year=NOW.year)), mock.patch.object(record.time, "sleep"):
+            root, before = Path(d), None
+            for e, items in zip(polls, lists):
+                with mock.patch.object(record, "ball_list", return_value=items):
+                    before = record.step("bbl", "1", before, dict(events=[copy.deepcopy(e)]), b"x", datetime.now(timezone.utc), root)
+            missed = root / "live/bbl/1/missed.jsonl"
+            files = {p.stem: json.loads(p.read_text())["input"]["state"] for p in (root / "bbl/1").glob("*.jsonl")}
+            return files, [json.loads(x)["point"] for x in missed.read_text().splitlines()] if missed.exists() else []
+
+    def test_a_late_ball_list_is_asked_again(self):
+        def ball(legal, runs, period=1):
+            return dict(period=period, sequence=period * 1000 + legal, innings=dict(balls=legal, runs=runs, wickets=2))
+
+        over, more = [ball(35, 57)], [ball(35, 57), ball(36, 58)]
+        polls = [event(one=at(57, 2, 5.5)), event(one=at(58, 2, 6)), event(one=at(58, 2, 6)), event(one=at(60, 2, 6.2))]
+        self.assertEqual(self.replay(polls, [over, over, more, more])[0]["first6"]["score"], 58)
+        files, missed = self.replay(polls, [over] * 4)  # it never catches up: say so
+        self.assertEqual((files, missed), ({}, ["first6"]))
+        end = [ball(119, 175), ball(120, 179)]
+        polls = [event(one=at(175, 2, 19.5)), event(one=at(175, 2, 20)), event(one=at(179, 2, 20))]
+        self.assertEqual(self.replay(polls, [end[:1], end, end])[0]["break"]["target"], 180)
 
     def test_an_unclear_checkpoint_is_not_recorded(self):
         before = snapshot(event(one=at(43, 1, 5.5)))
@@ -123,7 +178,11 @@ class Feed(unittest.TestCase):
             for e in polls:
                 before = record.step("bbl", "1", before, dict(events=[copy.deepcopy(e)]), b"x", datetime.now(timezone.utc), root, lambda *a: True)
             files = {p.stem: json.loads(p.read_text()) for p in (root / "bbl" / "1").glob("*.jsonl")}
+            log = root / "live/bbl/1/missed.jsonl"
+            missed = [json.loads(x)["point"] for x in log.read_text().splitlines()]
+            log.unlink()
             live = {p.stem: json.loads(p.read_text()) for p in (root / "live/bbl/1").glob("*.jsonl")}
+        self.assertEqual(missed, ["first10", "first15"])  # these polls jump from over 6 to over 19
         self.assertEqual(set(live), {"first6", "break", "chase6"})
         for x in live.values():
             self.assertTrue(0 < x["curve_v3"] < 1 and 0 < x["run_rate"] < 1)

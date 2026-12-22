@@ -268,7 +268,7 @@
 
   /* The over about to start, or the one in progress: the brain beside the captain. */
   function drawRoom(d) {
-    var b = d.balls[d.balls.length - 1], ends = b.legal && b.n % 6 === 0, over = ends ? b.over + 1 : b.over, list = [];
+    var gap = rest(d), b = gap ? d.now : d.balls[d.balls.length - 1], ends = gap || (b.legal && b.n % 6 === 0), over = ends ? b.over + 1 : b.over, list = [];
     var on = d.model && d.state === "in" && d.now === b && over >= (CAPTAIN[S.league].early ? 1 : 7) && over <= 20 && b.lost < 10 && !(b.innings && b.score >= b.target);
     if (on) list = d.balls.filter(function (z) { return z.innings === b.innings && z.over < over; });
     var ls = Captain.lines(list), t = on ? Captain.tally(ls) : null;
@@ -297,20 +297,23 @@
       : open ? "The Impact Player is still to come, so a new bowler could appear." : "";
   }
 
+  /* Between the innings: nobody has faced a ball of the chase. */
+  function rest(d) { return d.now.innings === 1 && !d.now.n && d.now !== d.balls[d.balls.length - 1]; }
+
   /* The five each side named at the toss, until it has used one. */
   function drawBench(d) {
-    var box = $("bench"), b = d.now, all = [], live = d.model && d.state === "in" && b === d.balls[d.balls.length - 1] && !(b.innings && (b.score >= b.target || b.lost >= 10));
+    var box = $("bench"), b = d.now, all = [], live = d.model && d.state === "in" && (b === d.balls[d.balls.length - 1] || rest(d)) && !(b.innings && (b.score >= b.target || b.lost >= 10));
     box.textContent = "";
     [d.first, d.second].forEach(function (t) { ((S.sheets || {})[t] || []).forEach(function (p) { all.push(p.id); }); });
     if (live) [d.first, d.second].forEach(function (team) {
       var swap = (S.swaps || {})[team], sheet = (S.sheets || {})[team] || [];
       if (!swap || swap.on || !swap.options || swap.options.length < 4 || sheet.length !== 11) return;
-      var p = Impact.chances(BENCH, team, swap.options, sheet.map(function (q) { return q.id; }), all, team === d.first), table = el("table"), body = el("tbody"), head = el("tr"), top = el("thead");
-      head.appendChild(el("th", short(team))); head.appendChild(el("th", "Captains", "r"));
+      var table = el("table"), body = el("tbody"), head = el("tr"), top = el("thead");
+      head.appendChild(el("th", short(team))); head.appendChild(el("th", "How likely", "r"));
       [0, 1].forEach(function (i) { head.children[i].scope = "col"; });
-      swap.options.map(function (name, i) { return { name: name, p: p[i] }; }).sort(function (x, y) { return y.p - x.p; }).forEach(function (o) {
+      Impact.ranked(BENCH, swap.options, all, team === d.first).forEach(function (o) {
         var tr = el("tr"), th = el("th", o.name); th.scope = "row";
-        tr.appendChild(th); tr.appendChild(el("td", pct(o.p), "r")); body.appendChild(tr);
+        tr.appendChild(th); tr.appendChild(el("td", o.word, "r")); body.appendChild(tr);
       });
       top.appendChild(head); table.appendChild(top); table.appendChild(body); box.appendChild(table);
       /* When, not who: every IPL swap from 2023 to 2026. */

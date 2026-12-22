@@ -38,9 +38,18 @@ for (const overs of [3, 9]) {
 /* A note with the two men the wrong way round, as ESPN once wrote it. */
 assert.deepEqual(names(read("Red Kings Impact Player Subs: David Payne, A One, B Two, C Three and D Four.", "Red Kings Impact Player Sub: Travis Head in for David Payne (Red Kings innings, 1.1 ov)")["Red Kings"]), ["David Payne", "Travis Head", "Red Kings", 7]);
 /* Who captains bring on: the same numbers as Python, on real sides. */
+/* The notes can come in any order. */
+{ const five = "Red Kings Impact Player Subs: David Payne, A One, B Two, C Three and D Four", back = "Red Kings Impact Player Sub: Travis Head in for David Payne (Red Kings innings, 1.1 ov)";
+  assert.deepEqual(names(read(back, five)["Red Kings"]), names(read(five, back)["Red Kings"])); }
+/* A wrong man is worse than an unknown one. */
+assert(!(read("Red Kings Impact Player Sub: David Warner in for Travis Head (Red Kings innings, 1.1 ov)")["Red Kings"] || {}).on, "David Warner is not David Payne");
+const one = (name, ...men) => (I.find(name, men.map((n) => ({ name: n }))) || {}).name || null;
+for (const [name, men, want] of [["Raghu Sharma", ["Rohit Sharma"], null], ["Ashutosh Sharma", ["Ishant Sharma", "I Sharma"], null], ["Saurabh Dubey", ["Shubham Dubey"], null], ["Musheer Khan", ["M Shahrukh Khan"], null],
+  ["Mitch Marsh", ["Mitchell Marsh"], "Mitchell Marsh"], ["M Prasidh Krishna", ["Prasidh Krishna"], "Prasidh Krishna"], ["Lhuandre Pretorius", ["Lhuan-dre Pretorius"], "Lhuan-dre Pretorius"], ["S Dube", ["Shivam Dube", "Saurabh Dubey"], null], ["S Dube", ["Shivam Dube", "Harsh Dubey"], "Shivam Dube"],
+  ["R Sharma", ["Rohit Sharma", "Raghu Sharma"], null]]) assert.equal(one(name, ...men), want, name);
 const B = load("data/bench-data.js", "BENCH"), V = load("test/bench-vectors.js", "BENCH_VECTORS");
 let gap = 0;
-for (const c of V) I.chances(B, c.team, c.options, c.eleven, c.sheet, c.first).forEach((p, i) => (gap = Math.max(gap, Math.abs(p - c.p[i]))));
+for (const c of V) I.scores(B, c.options, c.sheet, c.first).forEach((p, i) => (gap = Math.max(gap, Math.abs(p - c.p[i]))));
 assert(V.length >= 40 && gap < 1e-9, "bench gap " + gap);
-assert(I.chances(B, "Nobody", ["A", "B", "C", "D", "E"], [], [], true).every((p) => p > 0 && p < 1));
+assert.deepEqual(I.ranked(B, ["A", "B", "C", "D", "E"], [], true).map((o) => o.word), ["Most likely", "Possible", "Possible", "Unlikely", "Unlikely"]);
 console.log("Who captains bring on matches Python to " + gap.toExponential(1) + " on " + V.length + " sides. Impact Player notes are read, or left alone when unclear.");

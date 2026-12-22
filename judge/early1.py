@@ -20,3 +20,12 @@ for lg,R in D.items():
     print('   chance on men with under 6 past overs %.3f, happened %.3f'%(np.mean([sum(p for p,t in zip(r['P'],r['total']) if t<6) for r in R]),np.mean([r['total'][r['k']]<6 for r in R])))
     for y in sorted(set(yr)): json.dump([{k:v for k,v in r.items() if k not in('x','H')} for r in R if r['year']==y],open(f'leap-results/fun/opt/{y}.{lg}.early.json','w'))
 print('done',round(time.time()-t0))
+
+# strictly forward: each season from a model fitted on earlier seasons only
+for lg,R in D.items():
+    yr=np.array([r['year'] for r in R]);a=[];b=[];f=[];z=[];m=[]
+    for y in sorted(set(yr))[4:]:
+        tr=[r for r in R if r['year']<y];par=early.fit(tr);hb=early.fit([dict(r,x=[v[:1] for v in r['x']]) for r in tr])
+        for r in R:
+            if r['year']==y: x=np.array(r['x']);p=early.chances(x,*par);q=early.chances(x[:,:1],*hb);a.append(-np.log(p[r['k']]));b.append(-np.log(q[r['k']]));f+=list(p);z+=list(np.arange(len(p))==r['k']);m.append((p.max(),p.argmax()==r['k']))
+    f,z,m=np.array(f),np.array(z),np.array(m);print(lg,'FORWARD log loss %.3f, habit alone %.3f; top man said %.3f, happened %.3f'%(np.mean(a),np.mean(b),*m.mean(0)),[(int(s.sum()),round(float(f[s].mean()),3),round(float(z[s].mean()),3)) for lo,hi in((0,.02),(.02,.05),(.05,.15),(.15,.4),(.4,1.01)) if (s:=(f>=lo)&(f<hi)).sum()>=100])

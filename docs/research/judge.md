@@ -515,3 +515,94 @@ say who they should.**
 the wrong way round (1529270). A man who comes on must be one of the five, so the reader
 now turns such a note round. Over all 193 matches with a sheet: 329 of 329 right, and 260
 of 280 swaps read in 2025-26.
+
+# Part 8 again, with the right players
+
+Written 22 December 2026, before the rerun. An outside review found that the overs 1-6
+builder stopped reading each innings at over 6, so swaps made later in the first innings
+never reached the second. 367 of 1,637 second-innings IPL choices since 2023 offered a man
+who had gone off, in 65 matches, and 23 overs by men who had come on were lost. Checked and
+true. A swap made just before an over was also applied only after it, which the review
+did not mention.
+
+Both are fixed. **Same rules as part 8.** If the IPL fails now, overs 1-6 come off the page.
+The overs 7-20 test (part 3) had only the second fault, so it is rerun too, by its own rules.
+Shown beside: odds for each season from a model fitted on earlier seasons only.
+
+## Results, part 8 again
+
+| | IPL | Big Bash |
+| --- | --- | --- |
+| Odds, log loss against habit alone | 1.175 against 1.527, **passes** | 1.401 against 1.734, **passes** |
+| The same, earlier seasons only | 1.175 against 1.519 | 1.398 against 1.723 |
+| Top man, earlier seasons only: said, happened | 54%, 56% | 47%, 46% |
+| **Brain, overs 1-6** | 0.83 [0.57, 1.09], **passes** | 0.48 [0.10, 0.85], **fails**: under 0.5 |
+| Over before | -0.08 [-0.29, 0.13] | -0.08 [-0.39, 0.23] |
+| Brain, overs 7-20 | 0.93 [0.76, 1.09], **passes** | 0.90 [0.67, 1.13], **passes** |
+
+Nothing changes on the page. No choice now offers a man who has gone off, and none is lost.
+The old inputs are kept in `leap-results/fun/opt/before-fix/`. Still not strictly forward:
+the brain's eight weights, fitted on 2018 on. The years before that score 0.98 [0.63, 1.33].
+
+# Part 10 again: the picker
+
+Written 22 December 2026. The 2025 to 2026 numbers for the old model were already known
+(says 63%, right 49%), and so was the simple model's score. The rules below were not.
+
+- *Names.* Three of 233 men who came on had another man's record. Names are now matched to
+  ESPN's full names, and a doubtful match counts as not known. **Pass:** no wrong man among
+  those who came on.
+- *Which model.* Simple (role and place on the list) or full. Trained on 2025, judged on
+  2026, with player data a month old, as the site would have. **The simple one is used
+  unless the full one beats it with a 95% interval below 0.**
+- *Honest numbers.* One softening number, fitted inside 2025 on matches left out.
+  **Percentages are shown only if**, on 2026, the top man's said and happened differ by 5
+  points or less. Otherwise the page gives the order in words, without percentages.
+
+## Results, part 10 again
+
+- **Names pass.** 233 men came on: 223 right, 10 not known, 0 wrong. The first version of
+  the new matcher still had one wrong (Musheer Khan as M Shahrukh Khan), so the rule on
+  initials was tightened after seeing it.
+- **The simple model is used.** Full minus simple -0.043 [-0.119, 0.027]: not clearly better.
+- **Percentages fail.** 123 choices in 2026, simple model, month-old data: said 58.9%,
+  happened 48.8%, a gap of 10.1 points. The page gives the order in words.
+- First choice right 60 of 123. By place in our order, the man who came on: 49%, 22%, 16%, 7%, 6%.
+
+The list is now also shown at the innings break, when most swaps by sides batting first happen.
+
+# Part 10, test 2: real swaps
+
+Written 22 December 2026, before any of these results were seen. This was promised in part 10
+and then skipped. Whatever it says, the page does not change: test 1 already failed.
+
+- *Swaps:* every IPL Impact Player swap, 2023-26, in matches with a winner and no rain rule.
+- *Promised gain, in runs:* the man who came on minus the man who went off, worths as in part 10.
+  Batting counts only for the part of the side's innings still to come, and nothing for a
+  man already out. Bowling shares out only the overs still to come, and the man going off
+  could bowl only what was left of his four. The frozen multipliers (1.11 and 0.28) apply.
+- *In win chance:* the win curve, fitted on earlier years only, with those runs added at the
+  moment of the swap, minus the curve without them.
+- *Outcome:* won (1) or lost (0), minus the curve's win chance just before the swap.
+- *Slope* of outcome on promise, with an intercept: 1 perfect, 0 useless. Intervals
+  resample whole matches. Shown beside: the same without the multipliers, and split by
+  swaps that added batting or bowling.
+- *Is it too noisy?* The interval's width is reported. If it holds both 0 and 1, the test
+  cannot decide, and we say that.
+
+## Results, part 10 test 2
+
+**It cannot decide.** 537 swaps, 281 matches. 12 matches left out.
+
+| | Swaps | Slope |
+| --- | --- | --- |
+| **All, judged** | 537 | 0.89 [-3.44, 5.42] |
+| Without the multipliers | 537 | 1.80 [-2.05, 5.89] |
+| Promise mostly batting | 384 | 0.88 [-3.57, 5.86] |
+| Promise mostly bowling | 153 | 12.75 [-12.45, 37.81] |
+
+- The interval holds both 0 and 1, and much more. The 0.89 is not evidence that it works.
+- Why: the typical promise differs by 1 point of win chance between swaps, and a match is
+  won or lost by 100.
+- The curve itself was fair before the swaps: said 48.2%, happened 48.0%.
+- The page still does not say who a side should bring on.

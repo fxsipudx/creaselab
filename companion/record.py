@@ -2,7 +2,7 @@
 
     python -m companion.record bbl 1545506
 
-A checkpoint the feed did not show cleanly is skipped and never filled in later.
+A checkpoint the feed did not show cleanly is never filled in later. It goes in missed.jsonl.
 """
 
 import argparse
@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import ledger
-from companion.feed import SERIES, URL, ball_list, checkpoint, clean_end, digest, fetch, snapshot
+from companion.feed import SERIES, URL, ball_list, checkpoint, clean_end, digest, fetch, passed, snapshot, waiting
 from companion import lite
 from companion.models import scoreboard_v1
 
@@ -70,22 +70,26 @@ def say(text):
 
 
 def confirmed(league, mid, snap, tries=4, wait=3):
-    """Check a six-over score against the ball list, which can be a few seconds behind."""
-    if snap.phase == "break":
-        return True
+    """Check a score against the ball list, which can be a few seconds behind."""
     for k in range(tries):
         try:
-            items = ball_list(league, mid)
-        except (OSError, ValueError) as error:
-            say(f"ball list unavailable: {error}")
-            items = []
-        if clean_end(snap, items):
-            return True
-        if any(i.get("period") == snap.innings and i["innings"]["balls"] >= snap.legal for i in items if i.get("innings")):
-            return False  # the over is in the list and its score is different
+            if clean_end(snap, ball_list(league, mid)):
+                return True
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            say(f"ball list unavailable: {error!r}")
         if k + 1 < tries:
             time.sleep(wait)
     return False
+
+
+def note_missed(root, league, mid, points, snap, at):
+    """Keep a list of checkpoints that went by unrecorded, so gaps can be counted."""
+    path = root / "live" / league / mid / "missed.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        for point in points:
+            f.write(json.dumps(dict(id=mid, league=league, point=point, noticed=at.isoformat(), score=snap.score, wickets=snap.wickets, legal=snap.legal)) + "\n")
+            say(f"{point} missed: the ball list never agreed in time")
 
 
 def step(league, mid, before, body, raw, at, root, confirm=confirmed):
@@ -99,9 +103,12 @@ def step(league, mid, before, body, raw, at, root, confirm=confirmed):
     if snap.phase == "pre" and at < start and not (folder / "pre.jsonl").exists():
         ledger.issue(root, league, mid, request(league, snap, "pre", raw, at))
         say("pre-match control saved")
-    point = checkpoint(before, snap)
+    gone = [p for p in passed(before, snap) if not (folder / f"{p}.jsonl").exists()]
+    if gone:
+        note_missed(root, league, mid, gone, snap, at)
+    point = checkpoint(before, snap) or waiting(before, snap)
     if point and not (folder / f"{point}.jsonl").exists() and not confirm(league, mid, snap):
-        say(f"{point} skipped: {snap.score}/{snap.wickets} is not the score at the end of the over")
+        say(f"{point} not saved yet: the ball list does not agree with {snap.score}/{snap.wickets}" + (f", target {snap.target}" if point == "break" else ""))
     elif point and not (folder / f"{point}.jsonl").exists():
         path, pin = scoreboard_v1(league, start.year)
         row = ledger.issue(

@@ -129,8 +129,8 @@ def checkpoint(before, now):
 
     A six-over checkpoint counts only if an earlier poll saw the over in
     progress. A wide at the start of the next over could still be in the score,
-    so the recorder also asks `clean_end`. A missed checkpoint is better than a
-    wrong one.
+    so the recorder also asks `clean_end`, and asks again (`waiting`) until the match
+    moves on. A missed checkpoint is better than a wrong one.
     """
     if now.phase == "break":
         return "break" if before and before.innings == 1 else None
@@ -151,15 +151,45 @@ def ball_list(league, mid, timeout=10):
         return (json.load(r).get("commentary") or {}).get("items") or []
 
 
-def clean_end(now, items):
-    """True if the score seen is exactly the score when the over's last legal ball was bowled.
+def in_order(items, period):
+    """One innings of the ball list as (legal balls, runs, wickets), oldest first."""
+    rows = [i for i in items if i.get("period") == period and i.get("innings")]
+    return [(i["innings"]["balls"], i["innings"]["runs"], i["innings"]["wickets"]) for i in sorted(rows, key=lambda i: i.get("sequence", 0))]
 
-    The scoreboard still reads 6.0 overs after a wide in the seventh, so it cannot
-    tell the two apart. The ball list can.
+
+def clean_end(now, items):
+    """True if the ball list agrees with the score seen.
+
+    The scoreboard still reads 6.0 overs after a wide in the seventh, and can show an
+    over or an innings as finished before its last runs are added. So the last legal
+    ball itself must be in the list, with this score.
     """
-    seen = [i["innings"] for i in items if i.get("period") == now.innings and i.get("innings")]
-    end = next((x for x in seen if x["balls"] == now.legal), None)
-    return end is not None and (end["runs"], end["wickets"]) == (now.score, now.wickets)
+    if now.phase == "break":
+        one = in_order(items, 1)
+        return bool(one) and not in_order(items, 2) and (one[-1][0] == 120 or one[-1][2] == 10) and one[-1][1] + 1 == now.target
+    seen = in_order(items, now.innings)
+    k = next((k for k, x in enumerate(seen) if x[0] == now.legal), 0)
+    return k > 0 and seen[k - 1][0] == now.legal - 1 and seen[k][1:] == (now.score, now.wickets)
+
+
+def waiting(before, now):
+    """The checkpoint the match is still sitting at, for a second try. None once it moves on."""
+    if before is None or (before.phase, before.innings, before.legal) != (now.phase, now.innings, now.legal):
+        return None
+    if now.phase == "break":
+        return "break"
+    return ("chase" if now.innings == 2 else "first") + str(now.legal // 6) if now.phase == "live" and now.legal in (36, 60, 90) else None
+
+
+def passed(before, now):
+    """Checkpoints that went by between two looks at the match."""
+    where = lambda s: 1000 if s.phase == "done" else 200 * (s.innings - 1) + s.legal if s.phase in ("live", "break") else None
+    if before is None or where(before) is None or where(now) is None:
+        return []
+    marks = dict(first6=36, first10=60, first15=90, chase6=236, chase10=260, chase15=290)
+    marks["break"] = 200
+    ended = before.innings == 2 and now.phase == "done"  # a chase that finished early missed nothing
+    return [k for k, v in marks.items() if where(before) <= v < where(now) and not (ended and v > where(before))]
 
 
 def digest(raw):

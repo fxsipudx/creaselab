@@ -40,4 +40,4 @@ jobs:
             test_cricket_mechanics test_forecast_consistency test_continuation_check \
             test_companion_feed test_over_brain test_batting_brain
       - name: Run website parity checks
-        run: node website/test/parity.js && node website/test/curve-parity.js && node website/test/friend.js && node website/test/captain.js && node website/test/batting.js
+        run: node website/test/parity.js && node website/test/curve-parity.js && node website/test/friend.js && node website/test/captain.js && node website/test/batting.js && node website/test/sense.js && node website/test/impact.js && node judge/planner-test.js
