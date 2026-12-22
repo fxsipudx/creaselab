@@ -17,6 +17,7 @@ to `leap-results/fun/`, which is not in git.
 | 9, the Impact Player | `impact1.py`, `impact2.js FOLDER` (ESPN summaries saved as `suMATCH.json`) |
 | 10, the Impact Player picker | `bat5a.py`, `opt1.py`, `swap1.py`, `swap2.py`; `impact1.py`, `impact3.js FOLDER`, `impact4.py`, `impact5.py`; real swaps `swap3.py` |
 | [How long does what we know stay useful?](../docs/research/horizon.md) | `futures.py build`, `horizon1.py` to `horizon4.py` |
+| [Wicket warning](../docs/research/warnings.md) | `warn1.py build` |
 
 `plan3.py` has a mistake in its plan-price lines, kept because the write-up mentions it. Use
 `plan4.py` for those. `planner.js` is the overs planner, which failed and is not on the site;

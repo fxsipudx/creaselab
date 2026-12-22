@@ -19,6 +19,8 @@ the folder: `python3.11 -m http.server --directory website 8000`.
   before the season and every week or two in it, after refreshing the IPL archive.
 - `node website/test/impact.js` checks the Impact Player reader. If the IPL drops the
   rule, nothing needs changing: with no notes, the page says nothing about it.
+- `python -m companion.warn` rebuilds the wicket warning (after `companion.batting`), and
+  `node website/test/warn.js` checks it.
 - `node website/test/sense.js` checks things every cricket fan knows. Add a check
   there whenever the site says something silly.
 - `python -m companion.record bbl MATCH_ID` logs one live match.

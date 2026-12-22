@@ -322,6 +322,17 @@
     $("bench-part").hidden = !box.children.length;
   }
 
+  /* The next over against the same over in other matches. First innings only. */
+  function drawWarn(d) {
+    var w = d.model && d.state === "in" && !d.now.innings && !d.closed ? Warn.read(WARN, BATTING, S.league, d, Impact.side((S.sheets || {})[d.first], (S.swaps || {})[d.first])) : null;
+    $("warn-part").hidden = !w;
+    if (!w) return;
+    var past = WARN.record[S.league][w.word === "higher" ? "high" : "low"];
+    $("warn-title").textContent = "Is a wicket coming in over " + w.over + "?";
+    $("warn-word").textContent = w.word === "usual" ? "The risk is about usual for this over." : "The risk is " + w.word + " than usual for this over" + "." + (w.why ? " " + w.why : "");
+    $("warn-note").textContent = w.word === "usual" ? "" : "After this warning in past matches, a wicket fell in " + past[0] + " overs in 100. The usual is " + past[1] + ".";
+  }
+
   /* Who is still to come and who captains would send. And who suits this phase.
      Not who should come: that is unproven. */
   function drawBatting(d) {
@@ -392,7 +403,7 @@
     if (!d.balls.length) return drawPre(d.event);
     $("live-title").textContent = headline(d);
     $("live-sub").textContent = subline(d);
-    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawBatting(d); drawRoom(d); drawBench(d); drawPeople(d); drawPast(d);
+    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawWarn(d); drawBatting(d); drawRoom(d); drawBench(d); drawPeople(d); drawPast(d);
   }
 
   /* ---------- control ---------- */
