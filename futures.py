@@ -177,7 +177,8 @@ def build():
                 spells[who].append(n)
                 per.append((sc - s0, lost - w0))
                 for q in pend:
-                    q["next"].append(per[-1])
+                    if len(q["next"]) < 2:
+                        q["next"].append(per[-1])
                 if 1 <= n + 1 <= 18 and lost < 10 and o is not inn["overs"][-1] and leg == 6 * (n + 1):
                     e = o["deliveries"][-1]
                     gone = {v["player_out"] for v in e.get("wickets", [])}
