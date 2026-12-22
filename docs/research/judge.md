@@ -439,3 +439,79 @@ Fielding sides brought on a man who bowled at once 0 times in a first innings; i
 second, 24 of 217 first overs, 4 of 249 in overs 2-6 and 11 of 123 later, while the swap
 was still to be made. The page gives that share to "Anyone else". It is a count, not a
 tested forecast.
+
+# Part 10. The Impact Player picker
+
+Written 22 December 2026, before any of these results were seen.
+
+**Problem.** There are about 550 real swaps. With innings varying by 28 runs and a swap
+promising a few, they cannot settle whether a pick was right. But a swap trades one kind
+of player for another, and sides do that whenever the eleven changes between matches.
+
+**What a man is worth.** From what is known before 1 January and before the match:
+- *Batting:* for each place in the order (by usual position), the usual balls faced in
+  each phase, times his net runs a ball with the batting brain's weights (part 6).
+- *Bowling:* the side's 20 overs shared by usual overs a match, four at most, times his
+  price an over (part 3), averaged over the phases.
+- One multiplier for batting and one for bowling, fitted on 2010-17 and then frozen.
+
+**Test 1, does a changed eleven change the runs?** All men's T20 archives, first innings,
+full matches, no Impact Players. Runs against the promised batting of one side and bowling
+of the other, *within* each team's own season, so only changes of eleven count. Judged on
+2018-26. **Pass, each of batting and bowling:** slope 0.5 to 1.5 and 95% interval above 0.
+Both are needed, because a swap compares the two.
+
+**Test 2, real swaps.** Promised gain against what happened in the rest of the match, 2023-26.
+Expected to be too noisy to decide. Shown, whatever it says.
+
+**Test 3, who captains bring on.** Among the five named at the toss, 2025-26, where ESPN
+lists them. Each match scored by a model fitted without it. **Pass:** log loss beats equal
+shares with a 95% interval below 0, and said is within 5 points of happened in each third.
+
+**What the page may do.** If test 1 passes: list the five with the runs each should add,
+now and at the innings break, called an estimate and not a proven call. If test 3 passes:
+show how often captains would pick each. If neither passes, nothing is added.
+
+The saved ratings start in 2012, so the multipliers are fitted on 2012-17, not 2010-17.
+
+## Results, part 10
+
+**Test 1 fails.** 8,566 first innings, 6,812 judged. Multipliers from 2012-17: batting 1.11
+(se 0.79), bowling 0.28 (se 0.73).
+
+| Within a side's own season, 2018-26 | Slope | Promised change, typical |
+| --- | --- | --- |
+| Batting | 0.58 [-0.13, 1.28] | 1.4 runs |
+| Bowling | 2.10 [-0.59, 4.79] | 0.3 runs |
+
+- Not a coding fault: between sides in the same league and year, before the multipliers,
+  the same worths give 2.64 [2.46, 2.82] and 1.97 [1.72, 2.22]. Strong sides are strong.
+- Changes of eleven are simply too small beside the noise. This is "not shown", not
+  "shown to be nothing".
+- **Test 2 was not run.** Test 1 had already decided the page, and 550 swaps could not
+  have changed that.
+
+**Test 3 passes.** 233 choices, IPL 2025-26, of 246 lists read (12 never used it, 1 brought on a man
+not on the list).
+
+| | Log loss (equal shares 1.609) | First choice right | Top two |
+| --- | --- | --- | --- |
+| **Left-out matches, judged** | 0.975, gap -0.635 [-0.740, -0.523] | 61% | 82% |
+| 2025 predicts 2026 | 1.217 | 49% | 73% |
+| Data a month old | 1.104 | 57% | 76% |
+
+Thirds, said and happened: 2 and 3%, 10 and 9%, 48 and 49%. Trained on 2025 alone it is
+too sure: when it said over 50% it averaged 73% and was right 60%. Weakest for a side
+batting first that swaps during its own innings: 39% right of 33. In the first two weeks
+of a season with month-old data: 52% right of 63 (all seen afterwards).
+
+**When sides swap, 2023-26.** Batting first (288): 25% in their own innings, 57% at the
+break, 18% later. Bowling first (265): 31% in the first innings, 27% at the break, 42% later.
+
+**So the page shows who captains would bring on, and when they usually do. It does not
+say who they should.**
+
+**Reader, corrected.** The last 45 matches of 2025-26 held one ESPN note with the two men
+the wrong way round (1529270). A man who comes on must be one of the five, so the reader
+now turns such a note round. Over all 193 matches with a sheet: 329 of 329 right, and 260
+of 280 swaps read in 2025-26.

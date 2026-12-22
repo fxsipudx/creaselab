@@ -294,7 +294,29 @@
     });
     $("room-plan").textContent = swap.on ? "Impact Player: " + swap.on.name + " came in for " + swap.off.name + ", who is out of the match."
       : squad && squad.length > 11 ? "Someone has been substituted and we could not read who went off, so one of these men may be out of the match."
-      : open ? "Impact Player still to come. One of " + swap.options.slice(0, -1).join(", ") + " or " + swap.options[swap.options.length - 1] + "." : "";
+      : open ? "The Impact Player is still to come, so a new bowler could appear." : "";
+  }
+
+  /* The five each side named at the toss, until it has used one. */
+  function drawBench(d) {
+    var box = $("bench"), b = d.now, all = [], live = d.model && d.state === "in" && b === d.balls[d.balls.length - 1] && !(b.innings && (b.score >= b.target || b.lost >= 10));
+    box.textContent = "";
+    [d.first, d.second].forEach(function (t) { ((S.sheets || {})[t] || []).forEach(function (p) { all.push(p.id); }); });
+    if (live) [d.first, d.second].forEach(function (team) {
+      var swap = (S.swaps || {})[team], sheet = (S.sheets || {})[team] || [];
+      if (!swap || swap.on || !swap.options || swap.options.length < 4 || sheet.length !== 11) return;
+      var p = Impact.chances(BENCH, team, swap.options, sheet.map(function (q) { return q.id; }), all, team === d.first), table = el("table"), body = el("tbody"), head = el("tr"), top = el("thead");
+      head.appendChild(el("th", short(team))); head.appendChild(el("th", "Captains", "r"));
+      [0, 1].forEach(function (i) { head.children[i].scope = "col"; });
+      swap.options.map(function (name, i) { return { name: name, p: p[i] }; }).sort(function (x, y) { return y.p - x.p; }).forEach(function (o) {
+        var tr = el("tr"), th = el("th", o.name); th.scope = "row";
+        tr.appendChild(th); tr.appendChild(el("td", pct(o.p), "r")); body.appendChild(tr);
+      });
+      top.appendChild(head); table.appendChild(top); table.appendChild(body); box.appendChild(table);
+      /* When, not who: every IPL swap from 2023 to 2026. */
+      if (!b.innings) box.appendChild(el("p", team === d.first ? "Sides batting first wait for the break or later 75% of the time." : "Sides bowling first keep it for their own innings 69% of the time.", "small muted"));
+    });
+    $("bench-part").hidden = !box.children.length;
   }
 
   /* Who is still to come and who captains would send. And who suits this phase.
@@ -367,7 +389,7 @@
     if (!d.balls.length) return drawPre(d.event);
     $("live-title").textContent = headline(d);
     $("live-sub").textContent = subline(d);
-    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawBatting(d); drawRoom(d); drawPeople(d); drawPast(d);
+    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawBatting(d); drawRoom(d); drawBench(d); drawPeople(d); drawPast(d);
   }
 
   /* ---------- control ---------- */

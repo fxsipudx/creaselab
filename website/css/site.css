@@ -178,6 +178,8 @@ a:active { color: var(--accent); }
 /* tables */
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 caption { text-align: left; color: var(--text-muted); font-size: var(--t-small); padding-bottom: var(--s3); }
+#bench p { margin: var(--s3) 0; }
+#bench table + table, #bench p + table { margin-top: var(--s3); }
 th, td { text-align: left; vertical-align: baseline; padding: var(--s3) var(--s4) var(--s3) 0; border-bottom: 1px solid #b9c6c5; }
 th:last-child, td:last-child { padding-right: 0; }
 thead th { font-weight: 700; font-size: var(--t-small); border-bottom-color: var(--text); vertical-align: bottom; }

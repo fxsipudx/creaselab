@@ -15,6 +15,7 @@ to `leap-results/fun/`, which is not in git.
 | 7, the bowling planner | `opt1.py`, `bowl1.py`, `plan1.py`, `plan2.js 2010 ... 2026`, `plan3.py`, `plan4.py`, `plan5.py` |
 | 8, overs 1-6 and the Big Bash | `opt1.py`, `early1.py`, `bowl1.py bbl`, `early2.js 2010 ... 2026`, `early3.py`, `early4.py` |
 | 9, the Impact Player | `impact1.py`, `impact2.js FOLDER` (ESPN summaries saved as `suMATCH.json`) |
+| 10, the Impact Player picker | `bat5a.py`, `opt1.py`, `swap1.py`, `swap2.py`; `impact1.py`, `impact3.js FOLDER`, `impact4.py` |
 
 `plan3.py` has a mistake in its plan-price lines, kept because the write-up mentions it. Use
 `plan4.py` for those. `planner.js` is the overs planner, which failed and is not on the site;

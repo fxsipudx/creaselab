@@ -35,4 +35,12 @@ for (const overs of [3, 9]) {
   const rows = Cap.board(C, C.ipl, t, men.filter((p) => p !== off), {}, null, 0.09), other = rows.find((r) => r.id === "OTHER");
   assert(!rows.some((r) => r.id === off) && other.chance >= 0.09 && Math.abs(rows.reduce((a, r) => a + r.chance, 0) - 1) < 1e-9);
 }
-console.log("Impact Player notes are read, or left alone when unclear.");
+/* A note with the two men the wrong way round, as ESPN once wrote it. */
+assert.deepEqual(names(read("Red Kings Impact Player Subs: David Payne, A One, B Two, C Three and D Four.", "Red Kings Impact Player Sub: Travis Head in for David Payne (Red Kings innings, 1.1 ov)")["Red Kings"]), ["David Payne", "Travis Head", "Red Kings", 7]);
+/* Who captains bring on: the same numbers as Python, on real sides. */
+const B = load("data/bench-data.js", "BENCH"), V = load("test/bench-vectors.js", "BENCH_VECTORS");
+let gap = 0;
+for (const c of V) I.chances(B, c.team, c.options, c.eleven, c.sheet, c.first).forEach((p, i) => (gap = Math.max(gap, Math.abs(p - c.p[i]))));
+assert(V.length >= 40 && gap < 1e-9, "bench gap " + gap);
+assert(I.chances(B, "Nobody", ["A", "B", "C", "D", "E"], [], [], true).every((p) => p > 0 && p < 1));
+console.log("Who captains bring on matches Python to " + gap.toExponential(1) + " on " + V.length + " sides. Impact Player notes are read, or left alone when unclear.");
