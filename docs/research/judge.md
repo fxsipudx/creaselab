@@ -339,3 +339,58 @@ did not need an unknown bowler, so the figure is 21. The plan price is now 0.74
 something that is not in the data, and the fake checks catch only some of that. "Passes"
 means backed by past matches. The scripts are in `judge/`. This file was written section by
 section before scoring, but it was not committed at the time, so git cannot show that.
+
+# Part 8. Overs 1-6 on the page, and the Big Bash
+
+Written 22 December 2026, before any of these results were seen. Part 3 passed overs 1-6
+on the IPL only. The page also shows the Big Bash, where the bowling brain has never been
+judged, not even in overs 7-20.
+
+**New odds for overs 1-6.** Every man on the team sheet who may legally bowl, one model
+per league: how often he bowls near this over (last 40 overs in any T20), how much he
+bowls, his rating, and what he has bowled today. Each season is scored by a model
+fitted without it.
+
+- *Odds, each league:* **pass** if log loss beats "habit alone" with a 95% interval below
+  0, and said is within 3 points of happened in every band (0-2, 2-5, 5-15, 15-40,
+  40-100%) with 100 or more cases.
+- *Brain, overs 1-6, each league:* part 3's test with these odds. **Pass:** slope 95%
+  interval above 0, slope 0.5 to 1.5, over before includes 0.
+- *Brain, Big Bash overs 7-20:* the same rule, with the site's next-bowler odds fitted
+  the same way as part 3 (part 3's inputs, Big Bash only).
+- *Shown beside:* 2024-26, over 1 alone, and the cost of a man not used yet.
+
+**What the page may do.** A league gets overs 1-6 only if its odds and its brain both
+pass. The extra charge for unused men is not added in overs 1-6, because the price that
+is being tested does not have it. If Big Bash overs 7-20 fails, its "This over" numbers
+come off the page.
+
+The brain's eight weights were fitted on overs since 2018 from both leagues, so 2012-17 is
+the clean check for the Big Bash. It is shown beside the main number.
+
+## Results, part 8
+
+| | IPL | Big Bash |
+| --- | --- | --- |
+| Odds, overs 1-6, log loss against habit alone | 1.171 against 1.527, **passes** | 1.402 against 1.735, **passes** |
+| **Brain, overs 1-6** | 0.84 [0.59, 1.10], **passes** | 0.46 [0.08, 0.84], **fails**: under 0.5 |
+| Over before | -0.07 [-0.28, 0.13] | -0.08 [-0.39, 0.23] |
+| 2024-26 | 1.10 [0.34, 1.85] | 0.59 [-0.41, 1.58] |
+| **Brain, overs 7-20** | part 3 | 0.89 [0.67, 1.12], **passes** |
+| Over before | part 3 | 0.201 [-0.004, 0.407], only just |
+
+- Said is within 3 points of happened in every band in both leagues. Over 1 alone is
+  rougher: the IPL's 15-40% band said 26% and 20% happened.
+- Big Bash overs 7-20 in 2012-17, before the brain's weights were fitted: 0.92 [0.48,
+  1.37], over before -0.17 [-0.58, 0.23]. In 2018-23 the over before does not include 0,
+  0.26 [0.02, 0.51], so some hidden reason for choices may remain there.
+- The Big Bash early slope is above 0, so the brain points the right way but its gaps
+  are about twice too big. Halving them now would be fitting to the answer.
+
+**So the IPL gets overs 1-6. The Big Bash stays at overs 7-20.**
+
+**The charge for unused men is dropped.** Part 7 found it on the IPL and said it needed
+new matches. Big Bash overs 7-20, checked after the results above: regulars 0.04 [-0.26,
+0.34] where the page added 0.24, and part-timers -0.21 [-0.79, 0.37] where it added 0.73.
+The first is undecided and the second is ruled out there. The price with the charge was
+never what passed, so the page now uses the price alone in every over.

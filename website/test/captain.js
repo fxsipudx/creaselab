@@ -22,8 +22,19 @@ for (const m of Object.values(LIVE)) for (const innings of [0, 1]) for (let n = 
   if (innings && s.score >= 183) continue;
   const k = Cap.worth(Curve, m, s); assert(k >= 2 && k <= 15); sense++;
 }
-const regular = Object.keys(C.players).filter((p) => C.players[p].wr && C.players[p].cap === 4);
-/* The same man costs more unused than used, and a part-timer costs more than a regular. */
-{ const id = regular[0], t = { spells: {}, last: {}, done: 10, pair: [] }, used = { ...t, spells: { [id]: [3] } }, part = { ...C, players: { [id]: { ...C.players[id], w: 0.4 } } }, whole = { ...C, players: { [id]: { ...C.players[id], w: 3 } } };
-  assert(Math.abs(Cap.now(whole, t, id) - Cap.now(whole, used, id) - 0.24) < 1e-9 && Math.abs(Cap.now(part, t, id) - Cap.now(part, used, id) - 0.73) < 1e-9); }
-console.log(`Next-bowler chances match Python to ${worst.toExponential(1)}, the brain to ${brain.toExponential(1)} on ${V.brain.length} cases. ${sense} situations make sense.`);
+/* Overs 1-6: the whole sheet, against Python. The Big Bash failed its test there. */
+let early = 0;
+for (const c of V.early) {
+  const t = Cap.tally(c.balls), p = Cap.chances(C, C[c.league], t, c.squad);
+  assert.deepEqual(Object.keys(p).sort(), Object.keys(c.p).sort());
+  for (const k in p) early = Math.max(early, Math.abs(p[k] - c.p[k]));
+  const rows = Cap.board(C, C[c.league], t, c.squad, {}, null);
+  assert(Math.abs(rows.reduce((a, r) => a + r.chance, 0) - 1) < 1e-9 && rows.every((r) => isFinite(r.now) && !t.last[r.id]));
+  assert.equal(Cap.board(C, C.bbl, t, c.squad, {}, null), null);
+  assert.equal(Cap.board(C, C[c.league], t, null, {}, null), null);
+}
+assert(V.early.length >= 40 && early < 1e-9, "overs 1-6 gap " + early);
+/* The price is the tested one: being unused changes nothing. */
+{ const id = Object.keys(C.players).find((p) => C.players[p].wr), t = { spells: {}, last: {}, done: 10, pair: [] };
+  assert.equal(Cap.now(C, t, id), Cap.now(C, { ...t, spells: { [id]: [3] } }, id)); }
+console.log(`Overs 1-6 match Python to ${early.toExponential(1)}. Next-bowler chances match Python to ${worst.toExponential(1)}, the brain to ${brain.toExponential(1)} on ${V.brain.length} cases. ${sense} situations make sense.`);

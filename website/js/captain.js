@@ -46,6 +46,24 @@
     return out;
   }
 
+  /* The same for overs 1-6, over the whole team sheet: companion/early.py. Only for
+     leagues that passed part 8 of the judge. Each man's `e` is near-counts for overs
+     1-6, his last 40 overs, usual overs a match, and his rating. */
+  function opening(C, m, t, squad) {
+    var n = t.done, out = {}, z = {}, top = -Infinity, sum = 0;
+    if (!m.early || n > 5 || !squad) return null;
+    squad.concat(Object.keys(t.spells)).forEach(function (p) {
+      if (t.last[p] || p in z) return;
+      var r = (C.players[p] || {}).e || [0, 0, 0, 0, 0, 0, 0, 0, C.fresh.wr - 5.5 * C.fresh.eo], s = t.spells[p] || [], used = s.length, no = used ? 0 : 1, hab = Math.log((r[n] + 0.3) / (r[6] + 6));
+      var x = [hab, n === 0 ? hab : 0, n >= 4 ? hab : 0, used ? hab : 0, no, no * n / 6, used, used * n / 6, used && s[used - 1] === n - 2 ? 1 : 0, r[8], r[6] / 40, r[6] < 6 ? 1 : 0, r[7], r[7] * no];
+      z[p] = x.reduce(function (a, v, i) { return a + ((v - m.early.mean[i]) / m.early.scale[i]) * m.early.beta[i]; }, 0);
+      top = Math.max(top, z[p]);
+    });
+    Object.keys(z).forEach(function (p) { z[p] = Math.exp(z[p] - top); sum += z[p]; });
+    Object.keys(z).forEach(function (p) { out[p] = z[p] / sum; });
+    return out;
+  }
+
   function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; }
 
   /* This bowler in over n+1 against an average one: runs, and lift in the log-odds
@@ -93,13 +111,9 @@
   }
 
   /* Runs this over against an average bowler, a wicket counting 5.5. This number
-     passed docs/research/judge.md. The small extra for unused men was added afterwards
-     and still needs new matches. */
-  function cost(C, t, id, live) { return price(C, id, t.done, 5.5, t.pair, live) + held(C, t, id); }
-
-  /* A man still not used usually costs more than his record says: captains hold him
-     back for reasons we cannot see. Runs an over, regulars then part-timers. */
-  function held(C, t, id) { return t.spells[id] ? 0 : ((C.players[id] || {}).w || 0) >= 1.5 ? 0.24 : 0.73; }
+     passed docs/research/judge.md. An extra charge for unused men was dropped: it did
+     not show up in the Big Bash (part 8). */
+  function cost(C, t, id, live) { return price(C, id, t.done, 5.5, t.pair, live); }
 
   /* The men on the team sheet not used yet who have a bowling record. */
   function unused(C, t, squad) {
@@ -109,6 +123,7 @@
   /* pick(), with the chance of someone new shared among the unused men by how much
      each usually bowls. Without a team sheet OTHER stays as it is. */
   function chances(C, m, t, squad) {
+    if (t.done < 6) return opening(C, m, t, squad);
     var p = pick(m, t), men = p && squad ? squad.filter(function (id, i) { var b = C.players[id]; return squad.indexOf(id) === i && !t.spells[id] && b && (b.wr || b.w); }) : [];
     if (!men.length) return p;
     var load = function (id) { return (C.players[id].w || 0) + 0.05; }, sum = men.reduce(function (a, id) { return a + load(id); }, 0);

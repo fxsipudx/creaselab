@@ -162,14 +162,15 @@
     }
 
     function brave(b, i) {
-      var C = tools.captain, r = b.over >= 7 && b.bowler ? room(i) : null;
+      var C = tools.captain, r = b.bowler ? room(i) : null, early = b.over < 7;
       if (!r || r.t.done !== b.over - 1) return;
-      var p = C.pick(C.data[d.league], r.t), id = b.bowler.id, isNew = !(id in r.t.spells), chance = isNew ? p.OTHER : p[id];
-      if (chance === undefined) return;
+      /* Overs 2-6 need the team sheet, and a league that passed its test there. */
+      var p = early ? C.chances(C.data, C.data[d.league], r.t, r.squad) : C.pick(C.data[d.league], r.t), id = b.bowler.id, isNew = !early && !(id in r.t.spells), chance = p && (isNew ? p.OTHER : p[id]);
+      if (!p || chance === undefined) return;
       /* This over only: that is what has been tested. Saving a man for later may still be right. */
       var name = last(b.bowler.name), mine = r.rate(id), best = C.able(r.t).concat(C.unused(C.data, r.t, r.squad)).filter(function (p) { return p !== id; })
         .map(r.rate).filter(function (e) { return e.known; }).sort(function (x, y) { return x.now - y.now; })[0];
-      var gap = best && mine.known ? mine.now - best.now : 0, rare = chance < (isNew ? 0.05 : 0.07);
+      var gap = best && mine.known ? mine.now - best.now : 0, rare = chance < (early ? 0.02 : isNew ? 0.05 : 0.07);
       if (rare) {
         var text = isNew ? "That is brave. " + name + " has not bowled all innings, and he gets over " + b.over + ". I gave any new bowler " + pct(chance) + "."
           : "That is brave. " + name + " gets over " + b.over + ", and I had it at " + pct(chance) + ".";

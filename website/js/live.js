@@ -269,22 +269,21 @@
   /* The over about to start, or the one in progress: the brain beside the captain. */
   function drawRoom(d) {
     var b = d.balls[d.balls.length - 1], ends = b.legal && b.n % 6 === 0, over = ends ? b.over + 1 : b.over, list = [];
-    var on = d.model && d.state === "in" && d.now === b && over >= 7 && over <= 20 && b.lost < 10 && !(b.innings && b.score >= b.target);
+    var on = d.model && d.state === "in" && d.now === b && over >= (CAPTAIN[S.league].early ? 1 : 7) && over <= 20 && b.lost < 10 && !(b.innings && b.score >= b.target);
     if (on) list = d.balls.filter(function (z) { return z.innings === b.innings && z.over < over; });
-    var ls = Captain.lines(list), t = on && list.length ? Captain.tally(ls) : null, p = t && t.done === over - 1 ? Captain.pick(CAPTAIN[S.league], t) : null;
-    $("room-part").hidden = !p;
-    if (!p) return;
-    var was = list[list.length - 1], s = { innings: was.innings, n: was.n, score: was.score, lost: was.lost, target: was.target };
+    var ls = Captain.lines(list), t = on ? Captain.tally(ls) : null;
     var names = {}, body = $("room"), now = ends ? null : b.bowler && b.bowler.id, n = over - 1, form = Captain.today(CAPTAIN, ls);
-    var sheet = S.sheets && S.sheets[was.innings ? d.first : d.second], squad = sheet && sheet.length ? sheet.map(function (q) { names[q.id] = q.name; return q.id; }) : null;
+    var sheet = S.sheets && S.sheets[b.innings ? d.first : d.second], squad = sheet && sheet.length ? sheet.map(function (q) { names[q.id] = q.name; return q.id; }) : null;
     list.concat(ends ? [] : [b]).forEach(function (z) { if (z.bowler) names[z.bowler.id] = z.bowler.name; });
-    var rows = Captain.board(CAPTAIN, CAPTAIN[S.league], t, squad, form, now);
+    var rows = t && t.done === n ? Captain.board(CAPTAIN, CAPTAIN[S.league], t, squad, form, now) : null;
+    $("room-part").hidden = !rows;
+    if (!rows) return;
     body.textContent = "";
     $("room-title").textContent = "Who suits over " + over + "?";
     rows.forEach(function (e) {
       var other = e.id === "OTHER", tr = el("tr"), th = el("th", other ? "Anyone else" : names[e.id]), used = (t.spells[e.id] || []).length;
       th.scope = "row";
-      var note = [other ? "" : used ? 4 - used + " left" : "not used yet", now === e.id || (other && now && !(now in t.spells)) ? "on now" : ""].filter(Boolean).join(", ");
+      var note = [other ? "" : used ? 4 - used + " left" : "not used yet", now === e.id || (other && now && !rows.some(function (r) { return r.id === now; })) ? "on now" : ""].filter(Boolean).join(", ");
       if (note) th.appendChild(el("span", note, "muted small sub"));
       tr.appendChild(th);
       tr.appendChild(el("td", other ? "" : !e.known ? "Unknown" : Math.abs(e.now) < 0.05 ? "0.0" : (e.now < 0 ? "−" : "+") + Math.abs(e.now).toFixed(1), "r"));

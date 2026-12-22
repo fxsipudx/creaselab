@@ -19,7 +19,7 @@ import numpy as np
 
 import over_brain
 import over_brain_2 as brain2
-from companion import ratings
+from companion import early, ratings
 from compile_tactics import annual, compile_day
 from cricket import load
 from scoreboard_artifact import sha
@@ -180,6 +180,26 @@ def vectors(league, matches, full, ids, n=40):
     return out
 
 
+def early_vectors(league, matches, model, known, ids, n=40):
+    """Real starts of overs 1-6 with the team sheet, and Python's chances."""
+    rng, out = random.Random(5), []
+    recent = [m for _, m in matches if m["info"]["dates"][0] >= "2025-01-01" and len(m["innings"]) > 1]
+    while len(out) < n:
+        m = rng.choice(recent)
+        reg, inn, k = m["info"]["registry"]["people"], rng.choice(m["innings"][:2]), len(out) % 6
+        side = next(t for t in m["info"]["teams"] if t != inn["team"])
+        squad = sorted({reg[p] for p in m["info"]["players"][side]})
+        first = [reg[o["deliveries"][0]["bowler"]] for o in inn["overs"][:k]]
+        if len(first) < k or any(p not in ids for p in squad):
+            continue
+        spells = {p: [i for i, q in enumerate(first) if q == p] for p in squad}
+        pool = [p for p in squad if not (k and first[-1] == p)]
+        p = early.chances(np.array([early.features(known(q), k, spells[q]) for q in pool]), *(np.array(model[f]) for f in ("mean", "scale", "beta")))
+        out.append(dict(league=league, squad=[ids[q] for q in squad], balls=[dict(over=i + 1, bowler=ids[q], pair=[], charged=0, credit=0) for i, q in enumerate(first)],
+                        p={ids[q]: float(v) for q, v in zip(pool, p)}))
+    return out
+
+
 def main():
     ids, today = espn(), date.today().isoformat()
     balls = ratings.Balls()
@@ -188,15 +208,22 @@ def main():
     for p, (most, usual) in workload(today).items():
         if p in players:
             players[p].update(cap=most, w=usual)
-    cases = []
+    opening, known = early.export(balls, today)
+    cases, starts = [], []
     for league in ("ipl", "bbl"):
         matches = load(ROOT / f"{league}_json.zip")
         full, data[league] = picker(league, matches, ids)
         keep = active(matches)
         data["players"].update({ids[p]: v for p, v in players.items() if p in keep})
         cases += vectors(league, matches, full, ids)
+        if league in opening:
+            data[league]["early"] = opening[league]
+            for p in keep:
+                if p in ids:
+                    data["players"].setdefault(ids[p], {})["e"] = known(p)
+            starts += early_vectors(league, matches, opening[league], known, ids)
     here = {p: v for p, v in players.items() if ids[p] in data["players"]}
-    cases = dict(pick=cases, brain=brain_vectors(data, here, ids))
+    cases = dict(pick=cases, early=starts, brain=brain_vectors(data, here, ids))
     for path, name, value in (("website/data/captain-data.js", "CAPTAIN", data), ("website/test/captain-vectors.js", "CAPTAIN_VECTORS", cases)):
         text = json.dumps(value, separators=(",", ":"), allow_nan=False)
         (ROOT / path).write_text(f"var {name}={text};\n")

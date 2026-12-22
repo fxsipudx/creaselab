@@ -6,12 +6,12 @@ from companion import ratings,curve
 from cricket import load
 from over_data import charge
 from over_study import fit_choice
-t0=time.time();M=load('ipl_json.zip');par=curve.par_clock(M);B=ratings.Balls();ys=range(2010,2027)
+t0=time.time();L=sys.argv[1] if len(sys.argv)>1 else 'ipl';A=2012 if L=='bbl' else 2010;tag='.bbl' if L=='bbl' else '';M=load(f'{L}_json.zip');par=curve.par_clock(M);B=ratings.Balls();ys=range(A,2027)
 with ThreadPoolExecutor(3) as ex: fits=dict(zip(ys,ex.map(lambda y:ratings.fit(B,f'{y}-01-01'),ys)))
 del B;_,use=F.sources();rows=[];miss=0
 for mid,m in M:
     i_=m['info'];day=i_['dates'][0];y=int(day[:4])
-    if y<2010 or i_['outcome'].get('method') or len(m['innings'])<2 or m['innings'][1].get('target',{}).get('overs',20)!=20: continue
+    if y<A or i_['outcome'].get('method') or len(m['innings'])<2 or m['innings'][1].get('target',{}).get('overs',20)!=20: continue
     r=fits[y];g=i_['registry']['people'];xi=bb.side_now(m);hb={};tg=None
     for k,inn in enumerate(m['innings'][:2]):
         fld=next(t for t in i_['teams'] if t!=inn['team']);sp=defaultdict(list);sc=lost=0;pair=[];bl=[];pn=None
@@ -50,4 +50,4 @@ for h,nm in enumerate(('1-6','7-15','16-20')):
     q=[r for r in rows if ratings.phase(r['n'])==h];f=np.concatenate([r['P'] for r in q]);z=np.concatenate([np.arange(len(r['P']))==r['k'] for r in q])
     print('overs',nm,'said-happened',[(round(f[s].mean(),3),round(z[s].mean(),3)) for a,b in((0,.02),(.02,.05),(.05,.15),(.15,.4),(.4,1.01)) if (s:=(f>=a)&(f<b)).sum()>50])
 for y in ys:
-    q=[{k:v for k,v in r.items() if k not in('x','bl')} for r in rows if r['year']==y];json.dump(dict(rows=q,bl={r['key']:r['bl'] for r in rows if r['year']==y}),open(f'leap-results/fun/opt/{y}.b20.json','w'),default=float)
+    q=[{k:v for k,v in r.items() if k not in('x','bl')} for r in rows if r['year']==y];json.dump(dict(rows=q,bl={r['key']:r['bl'] for r in rows if r['year']==y}),open(f'leap-results/fun/opt/{y}{tag}.b20.json','w'),default=float)
