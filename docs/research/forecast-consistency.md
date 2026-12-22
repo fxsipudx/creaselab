@@ -17,13 +17,29 @@ match-weighted log loss .543723945. Probabilities always refer to the side
 batting first.
 
 Reconcile the rows against the raw archive before making transitions. Overs
-must be sequential, an incomplete over must not continue into a later over,
-and every replayed state must agree with independently counted score,
-wickets and legal balls. A missing first-innings checkpoint is explained
-only when the recorded innings ended before that legal-ball count. A missing
-chase checkpoint is explained when the chase ended before that count or was
-already settled on that count. Any other missing or extra checkpoint is an
-error, not silently omitted support.
+must be sequential, and every replayed state must agree with independently
+counted score, wickets and legal balls. The legal clock remains v1's count
+of non-wide and non-no-ball deliveries. An over with more than six legal
+balls, or fewer than six before the final recorded over, is an error unless
+the innings-level `miscounted_overs` declares that same zero-based over
+number and its exact legal-ball count. A declared final over must also match
+exactly; a naturally short final recorded over remains permissible because
+the innings may have ended. An unmatched or mismatched declaration is an
+error, as is any undeclared irregularity. Add the signed differences from
+six for accepted declarations when determining legal-ball exhaustion at
+innings end: one seven-ball declaration permits 121 legal balls in a full
+20-over innings, while one five-ball declaration permits 119. This adjusted
+endpoint is validation only: never rewrite the v1 legal clock or its frozen
+`limit` and checkpoint logic. Report the number of accepted declarations as
+`declared_miscounted_overs`. A method-adjusted chase may be incomplete before
+its adjusted target; the nominal v1 target is nonterminal for scan validation,
+but the entire game remains excluded from transitions.
+
+A missing first-innings checkpoint is explained only when the recorded
+innings ended before that legal-ball count. A missing chase checkpoint is
+explained when the chase ended before that count or was already settled on
+that count. Any other missing or extra checkpoint is an error, not silently
+omitted support.
 
 The seven origins are first6, first10, first15, break, chase6, chase10 and
 chase15. Only a reached checkpoint creates an origin. Its target is the next
@@ -65,8 +81,8 @@ The state arm has eight raw inputs in this order:
 4. scoreboard `wickets`.
 5. legal balls left implied by the checkpoint and scoreboard `limit`.
 6. scoreboard `target`, or zero in the first innings.
-7. runs still needed for a win, `target - 1 - score`, or zero in the first
-   innings.
+7. runs to TIE (not win), `target - 1 - score`, or zero in the first
+   innings. The formula is unchanged.
 8. required rate `(target - score) / balls_left`, or zero in the first
    innings.
 
