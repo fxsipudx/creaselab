@@ -138,3 +138,35 @@ The scoring run writes local `forecast-consistency.json` with
 `allow_nan=False` under `threadpool_limits(1)`. It is a retrospective
 diagnostic on reused seasons; even a pass only motivates a separately
 pre-registered prospective test.
+
+## Results — verified revision
+
+Verified study snapshot: frozen at `a118b00`, with the miscount
+clarification at `3cb9892`. Run record, not rerun for this note:
+`.venv/bin/python forecast_consistency.py --audit` completed first, then
+`.venv/bin/python forecast_consistency.py` wrote `forecast-consistency.json`.
+
+The replay reproduced 4,171 saved predictions exactly. The frozen headline
+remained 601 decided matches with match-weighted log loss .543723945. The
+archive contained 607 matches; one had no origin checkpoint. Excluding seven
+method-adjusted and five unresolved matches left 594 matches and 4,112
+origins for transition analysis. One declared miscount was accepted: a
+seven-ball over dated 2018-04-09. Across all years there were 8 early
+settlements at chase6 and 27 at chase10.
+
+The prefix truncation/mutation audit used one real case per origin and
+passed. The annual prediction audit performed 6,610 checks with maximum
+prediction change 0.
+
+For the 2020-26 primary evaluation, support was 478 matches and 2,858
+transitions. Mean squared revision error was .0234380055 for zero,
+.0231772548 for state and .0233898652 for augmented.
+
+The primary augmented-minus-zero difference was -.00004814, with paired
+95% interval [-.00038562, +.00030197]. Excluding 2026, the point difference
+was +.00010752, so the frozen gate is a FAIL. Descriptively, state minus
+zero was -.00026075 with paired 95% interval [-.00052638, +.00001608], and
+augmented minus state was +.00021261.
+
+Reported secondary Brier scores for zero/state/augmented were
+.19239415/.19290184/.19308104. No adoption follows from this diagnostic.

@@ -36,4 +36,7 @@ jobs:
             test_two_over_persistence test_repeat_wickets test_post_wicket test_hazard_calibration \
             test_vacancy test_state_occupancy test_strike_hazard test_nested_hazard \
             test_deployment test_deployment_runs test_deployment_oracle test_announced_bowler test_death_order \
-            test_league_bridge test_bowling_repeatability test_bowling_components test_component_bridge test_offseason_bridge
+            test_league_bridge test_bowling_repeatability test_bowling_components test_component_bridge test_offseason_bridge \
+            test_cricket_mechanics test_forecast_consistency test_continuation_check
+      - name: Run website parity checks
+        run: node website/test/parity.js

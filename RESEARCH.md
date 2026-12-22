@@ -21,6 +21,8 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Is the next scoreboard revision predictable out of year?](docs/research/forecast-consistency.md) | FAIL: augmented vs zero revision MSE -.000048, paired 95% [-.000386,+.000302], across 2,858 held-year transitions from 478 matches (2020-26). Keep v1. |
+| [Is the one-over generative continuation consistent with the direct chase curve?](docs/research/continuation-check.md) | Across 394 IPL chases, scoreboard-v2 14-over direct vs dynamic over-15 continuation differed by .864 percentage points mean absolute. Starter proxy adds information; descriptive only. |
 | [Does new offseason external style improve on established IPL history?](docs/research/offseason-bridge.md) | FAIL: E-B +.000085 [-.000871,+.001066] on 341 covered player-seasons (141 bowlers); E-C negative but the gate failed. Retain IPL-only history. |
 | [Does external pre-debut bowling style predict IPL outcomes?](docs/research/component-bridge.md) | FAIL: D-B -.002974 [-.006410,+.000768] on 136 covered newcomers; D-C negative but primary unresolved. No promotion; E descriptive only. |
 | [Do outcome components of 60 attempts forecast later matches?](docs/research/bowling-components.md) | Component weights beat intercepts and runs-wickets but not one common weight: C-S -.00043 [-.00095,+.00006] on 34,978 attempts. Gate failed; no adoption. |

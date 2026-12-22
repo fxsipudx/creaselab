@@ -95,3 +95,30 @@ strike/end changes and neutral replacements, and the scoreboard does not
 model super overs. Repeated retrospective reuse of 2018-26 remains a
 development-sample limitation. This diagnostic has no promotion,
 deployment or action-ranking consequence.
+
+## Results — Stage D
+
+Run record, not rerun for this note:
+`.venv/bin/python continuation_check.py --audit` completed first, then
+`.venv/bin/python continuation_check.py > continuation-check.json` wrote
+the result artifact.
+
+The audit reported all 394 prefix-mutation checks passing across nine
+strict annual folds. The scored panel contained 394 over-15 chase rows,
+including 2 terminal rows. Exclusions were 15 nonstandard, 24 inactive,
+1 missing, 1 legal-ball miscount, 27 unknown pair and 145 unsupported.
+
+First-team win means were .472725 direct and .471572 continuation. Mean
+continuation-minus-direct difference was -.1153 percentage points; mean
+absolute difference was .86405 percentage points. Settlement-win Brier
+was .114310 direct and .113416 continuation.
+
+Expected versus actual over-15 outcomes were 9.1599 versus 8.9518 runs
+and .36487 versus .34518 wickets. Mean unresolved-tie mass was 1.13e-11.
+The uncertainty band is solely the protocol's unresolved-tie interval,
+not a confidence interval. Maximum kernel overflow was .00076353 and
+maximum mass error was 6.7e-16.
+
+These are descriptive equal-row results, not inference. The direct and
+continuation estimates use different information, so the difference does
+not by itself establish either coherence or incoherence.
