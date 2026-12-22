@@ -394,3 +394,48 @@ new matches. Big Bash overs 7-20, checked after the results above: regulars 0.04
 0.34] where the page added 0.24, and part-timers -0.21 [-0.79, 0.37] where it added 0.73.
 The first is undecided and the second is ruled out there. The price with the charge was
 never what passed, so the page now uses the price alone in every over.
+
+# Part 9. The Impact Player
+
+Written 22 December 2026, after looking at eight 2026 matches and before the test sample.
+
+**Finding.** ESPN's match notes list each team's five options and, after the swap, who came
+in, who went off and when. The page can read this, so it does not have to guess.
+
+**Reader.** `website/js/impact.js` turns a match summary into, for each team: the options,
+who came in, who went off. Names are matched to the team sheet, and a name that fits no
+one, or more than one man, counts as not known.
+
+- *Sample:* every third IPL match from 2023 to 2026, plus those eight, against Cricsheet.
+- **Pass:** of the swaps it reads, at least 99% have both men right. *Shown beside:* how
+  many real swaps it reads at all.
+- If it passes, a man who went off leaves the bowling and batting lists, and the friend
+  may name unused men again. Where nothing is read, everything stays as it is now: a
+  warning, and no unused men named.
+- *Limit:* these notes were read after the matches. How soon they appear live is unknown.
+
+**After the first sample.** The first reader got 121 of 121 right but read only 121 of 203
+swaps, because the notes have typos (87 of 107 in 2025-26). It now also accepts "Player Sub" or "Sub"
+without "Impact", and a missing "innings" or "ov". As those matches have now been seen, the
+new reader is judged on the next third of matches, not looked at before.
+
+## Results, part 9
+
+| Matches not looked at before | Real swaps | Read | Both men right |
+| --- | --- | --- | --- |
+| 2023 (notes had another form) | 46 | 0 | |
+| 2024 | 44 | 32 | 32 |
+| 2025 | 45 | 42 | 42 |
+| 2026 | 46 | 41 | 41 |
+
+**Passes:** 115 of 115. Cricsheet also lists one concussion substitute as an Impact Player
+(match 1426292); ESPN's note names the real one, so it is left out of the table. In 2025-26
+the reader sees 83 of 91 swaps, 91%. One match had no team sheet and is not counted.
+
+**The rule, as played, 2023-26, 556 swaps.** 396 came at the start of an innings or an
+over, 155 after a wicket and 5 at another point. Over 130 came after over 14, so the
+14-over limit some guides give is not an IPL rule. No man who went off came back.
+Fielding sides brought on a man who bowled at once 0 times in a first innings; in a
+second, 24 of 217 first overs, 4 of 249 in overs 2-6 and 11 of 123 later, while the swap
+was still to be made. The page gives that share to "Anyone else". It is a count, not a
+tested forecast.

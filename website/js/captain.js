@@ -8,7 +8,7 @@
 
   /* One pass over the innings: overs bowled, figures and the pair at the crease. */
   function tally(balls) {
-    var t = { spells: {}, live: {}, last: {}, done: 0, pair: [] };
+    var t = { spells: {}, live: {}, last: {}, gone: {}, done: 0, pair: [] }; // gone: swapped off, set by the caller
     balls.forEach(function (b) {
       if (!b.bowler) return;
       var o = b.over - 1, s = (t.spells[b.bowler] = t.spells[b.bowler] || []), v = (t.live[b.bowler] = t.live[b.bowler] || [0, 0, 0]);
@@ -22,7 +22,7 @@
   }
 
   function able(t) {
-    return Object.keys(t.spells).filter(function (p) { return !t.last[p] && t.spells[p].length < 4; }).sort();
+    return Object.keys(t.spells).filter(function (p) { return !t.last[p] && !(t.gone && t.gone[p]) && t.spells[p].length < 4; }).sort();
   }
 
   /* Chance of each bowler starting the next over. OTHER is anyone not used yet. */
@@ -53,7 +53,7 @@
     var n = t.done, out = {}, z = {}, top = -Infinity, sum = 0;
     if (!m.early || n > 5 || !squad) return null;
     squad.concat(Object.keys(t.spells)).forEach(function (p) {
-      if (t.last[p] || p in z) return;
+      if (t.last[p] || (t.gone && t.gone[p]) || p in z) return;
       var r = (C.players[p] || {}).e || [0, 0, 0, 0, 0, 0, 0, 0, C.fresh.wr - 5.5 * C.fresh.eo], s = t.spells[p] || [], used = s.length, no = used ? 0 : 1, hab = Math.log((r[n] + 0.3) / (r[6] + 6));
       var x = [hab, n === 0 ? hab : 0, n >= 4 ? hab : 0, used ? hab : 0, no, no * n / 6, used, used * n / 6, used && s[used - 1] === n - 2 ? 1 : 0, r[8], r[6] / 40, r[6] < 6 ? 1 : 0, r[7], r[7] * no];
       z[p] = x.reduce(function (a, v, i) { return a + ((v - m.early.mean[i]) / m.early.scale[i]) * m.early.beta[i]; }, 0);
@@ -133,10 +133,12 @@
   }
 
   /* The rows of the bowling table. Men who can bowl but almost never do are left out,
-     and their chance is kept as one last row so the column still adds up. */
-  function board(C, m, t, squad, form, now) {
+     and their chance is kept as one last row so the column still adds up. `bench` is the
+     chance that a man not on the sheet yet comes on and bowls it. */
+  function board(C, m, t, squad, form, now, bench) {
     var p = chances(C, m, t, squad), known = function (id) { return !!(C.players[id] || {}).wr; }, rest = 0, rows = [];
     if (!p) return null;
+    if (bench) { Object.keys(p).forEach(function (id) { p[id] *= 1 - bench; }); rest = bench; }
     Object.keys(p).forEach(function (id) {
       var b = C.players[id] || {};
       if (id === "OTHER" || (!t.spells[id] && id !== now && !b.cap)) { rest += p[id]; return; }

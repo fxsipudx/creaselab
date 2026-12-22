@@ -4,7 +4,7 @@
   var SERIES = { bbl: 8044, ipl: 8048 };
   var POLL = 15000;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { league: "bbl", id: null, events: [], balls: [], data: null, at: null, pinned: false, timer: 0, stamp: 0, turn: 0 };
+  var S = { league: "bbl", id: null, events: [], balls: [], sheets: {}, swaps: {}, data: null, at: null, pinned: false, timer: 0, stamp: 0, turn: 0 };
 
   /* ---------- small helpers ---------- */
   function pct(p) {
@@ -57,7 +57,7 @@
     var d = Balls.match(Balls.read(items), names, LIVE[S.league], Curve, event.competitions[0].status.summary);
     d.event = event; d.state = phase(event); d.league = S.league; d.day = event.date.slice(0, 10);
     if (!d.balls.length) return d;
-    d.said = Friend.talk(d, FRIEND, { short: short, start: Balls.chaseStart(Curve), evidence: Engine.evidence, captain: Object.assign({ data: CAPTAIN }, Captain), curve: Curve, batting: Object.assign({ data: BATTING }, Batting), sheets: S.sheets });
+    d.said = Friend.talk(d, FRIEND, { short: short, start: Balls.chaseStart(Curve), evidence: Engine.evidence, captain: Object.assign({ data: CAPTAIN }, Captain), curve: Curve, batting: Object.assign({ data: BATTING }, Batting), sheets: S.sheets, swaps: S.swaps, side: Impact.side });
     var w = event.competitions[0].competitors.filter(function (c) { return String(c.winner) === "true"; });
     d.winner = d.state === "post" && w.length === 1 ? w[0].team.displayName : null;
     return d;
@@ -273,9 +273,11 @@
     if (on) list = d.balls.filter(function (z) { return z.innings === b.innings && z.over < over; });
     var ls = Captain.lines(list), t = on ? Captain.tally(ls) : null;
     var names = {}, body = $("room"), now = ends ? null : b.bowler && b.bowler.id, n = over - 1, form = Captain.today(CAPTAIN, ls);
-    var sheet = S.sheets && S.sheets[b.innings ? d.first : d.second], squad = sheet && sheet.length ? sheet.map(function (q) { names[q.id] = q.name; return q.id; }) : null;
+    var field = b.innings ? d.first : d.second, swap = (S.swaps || {})[field] || {}, sheet = Impact.side(S.sheets && S.sheets[field], swap), squad = sheet && sheet.length ? sheet.map(function (q) { names[q.id] = q.name; return q.id; }) : null;
     list.concat(ends ? [] : [b]).forEach(function (z) { if (z.bowler) names[z.bowler.id] = z.bowler.name; });
-    var rows = t && t.done === n ? Captain.board(CAPTAIN, CAPTAIN[S.league], t, squad, form, now) : null;
+    if (t && swap.on) t.gone[swap.off.id] = 1;
+    var open = !swap.on && swap.options && squad && squad.length <= 11;
+    var rows = t && t.done === n ? Captain.board(CAPTAIN, CAPTAIN[S.league], t, squad, form, now, open && ends ? Impact.fresh(b.innings, over) : 0) : null;
     $("room-part").hidden = !rows;
     if (!rows) return;
     body.textContent = "";
@@ -290,13 +292,15 @@
       tr.appendChild(el("td", pct(e.chance), "r"));
       body.appendChild(tr);
     });
-    $("room-plan").textContent = squad && squad.length > 11 ? "Someone has been substituted and the feed does not say who went off, so one of these men may be out of the game." : "";
+    $("room-plan").textContent = swap.on ? "Impact Player: " + swap.on.name + " came in for " + swap.off.name + ", who is out of the match."
+      : squad && squad.length > 11 ? "Someone has been substituted and we could not read who went off, so one of these men may be out of the match."
+      : open ? "Impact Player still to come. One of " + swap.options.slice(0, -1).join(", ") + " or " + swap.options[swap.options.length - 1] + "." : "";
   }
 
   /* Who is still to come and who captains would send. And who suits this phase.
      Not who should come: that is unproven. */
   function drawBatting(d) {
-    var b = d.now, last = d.balls[d.balls.length - 1], B = Batting, sheet = S.sheets && S.sheets[b.team], on = d.model && d.state === "in" && b === last && sheet && b.n < 116 && b.lost < 9 && !(b.innings && b.score >= b.target);
+    var b = d.now, last = d.balls[d.balls.length - 1], B = Batting, sheet = Impact.side(S.sheets && S.sheets[b.team], (S.swaps || {})[b.team]), on = d.model && d.state === "in" && b === last && sheet && b.n < 116 && b.lost < 9 && !(b.innings && b.score >= b.target);
     var seen = {}, names = {}, pool = [];
     if (on) {
       d.balls.forEach(function (z) { if (z.innings === b.innings) [z.striker, z.other].forEach(function (p) { if (p) seen[p.id] = 1; }); });
@@ -400,19 +404,20 @@
           if (event && phase(event) === "pre") return { commentary: { items: [] } };
           throw e;
         });
-    /* Team lists change only when a substitute comes in, so ask now and then. */
-    var stale = S.sheetOf !== id || Date.now() - S.sheetAt > 6e5;
+    /* Team lists change only when a substitute comes in, so ask now and then, and every
+       minute while an Impact Player is still to come. */
+    var due = S.sheetOf === id && Object.keys(S.swaps).some(function (t) { return !S.swaps[t].on; }) ? 6e4 : 6e5, stale = S.sheetOf !== id || Date.now() - S.sheetAt > due;
     var teams = stale && event && phase(event) !== "pre"
-      ? get(base + "/summary?event=" + id + "&t=" + Math.floor(Date.now() / 6e5)).then(function (r) {
+      ? get(base + "/summary?event=" + id + "&t=" + Math.floor(Date.now() / due)).then(function (r) {
           var o = {};
           (r.rosters || []).forEach(function (t) { o[t.team.displayName] = (t.roster || []).map(function (p) { return { id: p.athlete.id, name: p.athlete.displayName }; }); });
           S.sheetAt = Date.now(); S.sheetOf = id;
-          return o;
-        }).catch(function () { return S.sheetOf === id ? S.sheets : {}; })
-      : Promise.resolve(S.sheetOf === id ? S.sheets : {});
+          return [o, Impact.read(r, o)];
+        }).catch(function () { return S.sheetOf === id ? [S.sheets, S.swaps] : [{}, {}]; })
+      : Promise.resolve(S.sheetOf === id ? [S.sheets, S.swaps] : [{}, {}]);
     return Promise.all([state, calls, teams]).then(function (r) {
       if (turn !== S.turn) return;
-      S.sheets = r[2];
+      S.sheets = r[2][0]; S.swaps = r[2][1];
       S.events = S.events.map(function (e) { return e.id === id ? r[0] : e; });
       S.data = build(r[0], (r[1].commentary || {}).items || []);
       S.stamp = Date.now(); S.failed = false; S.behind = behind(S.data);

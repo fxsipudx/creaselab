@@ -135,9 +135,10 @@
       var part = d.balls.slice(from, i), names = {}, ls = C.lines(part);
       part.forEach(function (x) { if (x.bowler) names[x.bowler.id] = x.bowler.name; });
       var r = { t: C.tally(ls), names: names, form: C.today(C.data, ls), s: { innings: was.innings, n: was.n, score: was.score, lost: was.lost, target: was.target } };
-      /* The fielding side's sheet. With a twelfth man on it, someone has been swapped and the
-         feed does not say when, so only men who have already bowled are named. */
-      var sheet = tools.sheets && tools.sheets[was.innings ? d.first : d.second];
+      /* The fielding side as it stood before this ball. With a twelfth man still on it, we could
+         not read who went off, so only men who have already bowled are named. */
+      var field = was.innings ? d.first : d.second, swap = tools.swaps && tools.swaps[field], all = tools.sheets && tools.sheets[field], sheet = swap ? tools.side(all, swap, d.balls[i], d.first) : all;
+      if (swap && swap.on && sheet && sheet.every(function (p) { return p.id !== swap.off.id; })) r.t.gone[swap.off.id] = 1;
       r.squad = sheet && sheet.length <= 11 ? sheet.map(function (p) { names[p.id] = names[p.id] || p.name; return p.id; }) : null;
       r.rate = function (id) {
         var e = C.effect(C.data, id, r.t.done, r.t.pair, r.form[id]);
@@ -170,23 +171,27 @@
       /* This over only: that is what has been tested. Saving a man for later may still be right. */
       var name = last(b.bowler.name), mine = r.rate(id), best = C.able(r.t).concat(C.unused(C.data, r.t, r.squad)).filter(function (p) { return p !== id; })
         .map(r.rate).filter(function (e) { return e.known; }).sort(function (x, y) { return x.now - y.now; })[0];
+      /* Arshad Khan and Rashid Khan: a surname alone would not say which. */
+      var rival = best ? last(r.names[best.id]) : "";
+      if (rival === name) { rival = r.names[best.id]; name = b.bowler.name; }
       var gap = best && mine.known ? mine.now - best.now : 0, rare = chance < (early ? 0.02 : isNew ? 0.05 : 0.07);
       if (rare) {
         var text = isNew ? "That is brave. " + name + " has not bowled all innings, and he gets over " + b.over + ". I gave any new bowler " + pct(chance) + "."
           : "That is brave. " + name + " gets over " + b.over + ", and I had it at " + pct(chance) + ".";
-        if (gap >= 0.7) { var w = why(best, true); text += " For this over I prefer " + last(r.names[best.id]) + (w ? ": " + w : "") + ". Counting wickets, that is " + gap.toFixed(1) + " runs better."; }
+        if (gap >= 0.7) { var w = why(best, true); text += " For this over I prefer " + rival + (w ? ": " + w : "") + ". Counting wickets, that is " + gap.toFixed(1) + " runs better."; }
         else if (best && mine.known && gap <= 0) { var g = why(mine, true); text += " I like it" + (g ? ": " + g : "") + "."; }
         S.dare = { over: b.over, id: id };
         say(i, "brave", 8, text);
       } else if (gap >= 1 && rested("mine", b.innings * 20 + b.over, 4)) {
         var u = why(mine, false), v = why(best, true);
-        say(i, "mine", 6, name + " is not the best man for this over" + (u ? ": " + u : "") + ". " + last(r.names[best.id]) + " suits it more" + (v ? ", because " + v : "") + ". Counting wickets, I make that " + gap.toFixed(1) + " runs better, unless they are saving him.");
+        say(i, "mine", 6, name + " is not the best man for this over" + (u ? ": " + u : "") + ". " + rival + " suits it more" + (v ? ", because " + v : "") + ". Counting wickets, I make that " + gap.toFixed(1) + " runs better, unless they are saving him.");
       }
     }
 
     /* Who is left to bat, from the team sheet and everyone seen so far. */
     function waiting(b, i) {
-      var sheet = tools.batting && tools.sheets && tools.sheets[b.team];
+      var sheet = tools.batting && tools.sheets && tools.sheets[b.team], swap = tools.swaps && tools.swaps[b.team];
+      if (sheet && swap) sheet = tools.side(sheet, swap, b, d.first);
       if (!sheet || !tools.batting.data.base[d.league]) return null;
       var seen = {}, names = {};
       for (var j = i; j >= 0 && d.balls[j].innings === b.innings; j--) [d.balls[j].striker, d.balls[j].other].forEach(function (p) { if (p) seen[p.id] = 1; });

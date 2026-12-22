@@ -61,5 +61,9 @@ check("nobody is told to attack or defend: that has never been tested", () => {
   const files = ["friend.js", "live.js"].map((f) => fs.readFileSync(path.join(__dirname, "../js", f), "utf8")).join("\n");
   for (const bad of [/to swing/, /No need for/, /over to attack/, /risk is cheap/, /patience pays/, /One way to use/]) assert(!bad.test(files), String(bad));
 });
+check("two men with one surname are told apart", () => {
+  const src = fs.readFileSync(path.join(__dirname, "../js/friend.js"), "utf8");
+  assert(/rival === name/.test(src));
+});
 if (failed.length) { console.error(failed.length + " things every fan knows are wrong:\n- " + failed.join("\n- ")); process.exit(1); }
-console.log("9 things every fan knows are right.");
+console.log("10 things every fan knows are right.");

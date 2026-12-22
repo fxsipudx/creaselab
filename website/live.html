@@ -116,7 +116,7 @@
         <h2>How far to trust this</h2>
         <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
         <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
-        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. It was tested on three seasons it had not learned from, and its gaps between bowlers were close to right. They are small: one over rarely moves a match by more than a few points. In overs 1 to 6 it speaks only for the IPL, because it did not pass there in the Big Bash. It does not plan the overs after that, because our plans did not pass their test. It does not know about injuries, tiredness or plans. The next-batter list shows who captains usually send. It also shows who suits this phase of the innings, which held up on seasons it had not learned from. It does not say who they should send, because our advice on that failed its test. Player records cover T20s since 2024, and head-to-heads go back further.</p>
+        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. It was tested on three seasons it had not learned from, and its gaps between bowlers were close to right. They are small: one over rarely moves a match by more than a few points. In overs 1 to 6 it speaks only for the IPL, because it did not pass there in the Big Bash. It knows about an Impact Player once ESPN’s notes say who came in and who went off. It does not plan the overs after that, because our plans did not pass their test. It does not know about injuries, tiredness or plans. The next-batter list shows who captains usually send. It also shows who suits this phase of the innings, which held up on seasons it had not learned from. It does not say who they should send, because our advice on that failed its test. Player records cover T20s since 2024, and head-to-heads go back further.</p>
       </div>
     </section>
   </main>
@@ -143,6 +143,7 @@
   <script src="js/curve.js"></script>
   <script src="js/captain.js"></script>
   <script src="js/batting.js"></script>
+  <script src="js/impact.js"></script>
   <script src="js/balls.js"></script>
   <script src="js/friend.js"></script>
   <script src="js/engine.js"></script>
