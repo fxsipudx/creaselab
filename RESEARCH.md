@@ -21,6 +21,8 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Do pitch reports predict the score?](docs/research/pitch-reports.md) | No: -4.0 [-26.5, +16.6] on 454 matches. A named score is a small lead. |
+| [What facts can ball descriptions give?](docs/research/ball-facts.md) | 257,583 balls with control (90% right), shot, line and length. Control helps forecast batter dismissals, not runs. |
 | [Does commentary help across every season?](docs/research/commentary-history.md) | No. +.0006 [-.0006, +.0017] on 612 matches. An apparent gain on runs vanished against a full scorecard baseline. |
 | [Does written commentary hold what the market knows?](docs/research/commentary.md) | No. Real text did no better than text swapped between matches. The market seems to gain on v3 during the chase. |
 | [What does the market see that we do not?](docs/research/market-gap.md) | About 30% of its disagreement with v3 comes true. Joint player ratings plus a market-taught correction: -.0066 pooled, but no gain in the IPL or BBL. Exploratory. |

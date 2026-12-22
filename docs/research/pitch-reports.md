@@ -26,3 +26,22 @@ B improve v3 after 6 overs? Each is a lead to retest, not a finding.
 
 About 350 matches can be scored. An effect worth less than roughly 6 runs
 between a good and a poor batting pitch would probably be missed.
+
+## Result: fail
+
+958 texts were read, 658 said something about the pitch and 454 IPL matches from
+2019-26 were scored.
+
+| First-innings total | RMSE | Squared error change |
+| --- | --- | --- |
+| **Primary: batting quality** | 33.49 to 33.43 | **-4.0 [-26.5, +16.6]** |
+| Clear reports only (342) | 34.32 to 34.20 | -8.4 [-35.6, +19.5] |
+| All facts together | 33.49 to 33.65 | +10.2 [-28.6, +50.7] |
+
+Pitches called very good for batting (+2) came in 2.2 runs above expectation, slightly good (+1)
+8.6 above, poor (-1) 0.9 above: no steady order. Expected dew did not help the chase
+beyond v3 (52% won, 51% expected, 46 matches).
+
+**One lead.** In 44 matches someone named a likely score. It moved with the
+actual surprise (correlation .43). This is one of about 15 looks at a small
+sample, so it needs new matches before it means anything.
