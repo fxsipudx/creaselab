@@ -193,6 +193,68 @@
       say(i, "plan", 6, "If it were my call: " + order.map(function (p) { return last(r.names[p]) + " " + list(mine[p]); }).join(", ") + ". Counting runs and wickets, that is worth about " + Math.round(even - plan.cost) + " runs more than sharing the overs evenly." + (odd ? " I know " + last(r.names[odd.bowler]) + " rarely bowls at the death. That is the gamble in it." : ""));
     }
 
+    /* Who is left to bat, from the team sheet and everyone seen so far. */
+    function waiting(b, i) {
+      var sheet = tools.batting && tools.sheets && tools.sheets[b.team];
+      if (!sheet || !tools.batting.data.base[d.league]) return null;
+      var seen = {}, names = {};
+      for (var j = i; j >= 0 && d.balls[j].innings === b.innings; j--) [d.balls[j].striker, d.balls[j].other].forEach(function (p) { if (p) seen[p.id] = 1; });
+      var pool = sheet.filter(function (p) { names[p.id] = p.name; return !seen[p.id]; }).map(function (p) { return p.id; });
+      return pool.length > 1 ? { pool: pool, names: names } : null;
+    }
+
+    /* At a wicket: work out who should come in. Spoken only once he walks out. */
+    function vacancy(b, i) {
+      var w = b.n < 116 && b.lost < 9 ? waiting(b, i) : null, gone = b.gone || b.striker;
+      if (!w || !gone) return;
+      var stay = b.striker && b.striker.id === gone.id ? b.other : b.striker;
+      if (!stay) return;
+      var B = tools.batting, h = B.phase(b.n);
+      S.vacant = { w: w, chance: B.choice(B.data, w.pool, { h: h, lost: b.lost, mate: B.who(B.data, stay.id).h }), rows: B.solve(B.data, d.league, b.n, stay.id, stay.faced || 0, w.pool), n: b.n, lost: b.lost };
+    }
+
+    function arrival(b, i) {
+      var v = S.vacant, p = [b.striker, b.other].filter(function (x) { return x && !S.met[x.id]; })[0];
+      if (!v || !p) return;
+      S.vacant = null;
+      var B = tools.batting, chance = v.chance[p.id], me = B.data.players[p.id], best = v.rows[0], row = v.rows.filter(function (r) { return r.id === p.id; })[0];
+      if (chance === undefined || !me || me.n < 10) return;
+      var known = best && B.data.players[best.id] && B.data.players[best.id].n >= 10, gap = row ? row.miss : 0, usual = Math.round(me.pos), at = v.lost + 2, text = "";
+      if (chance < 0.07) {
+        text = "That is a surprise. " + last(p.name) + " comes in at number " + at + (Math.abs(usual - at) >= 2 ? ", and he usually bats around " + usual : "") + ". I had it at " + pct(chance) + ".";
+        if (row && gap < 0.3) text += " I like it. By my count nobody left would add more from here.";
+        else if (known && gap >= 0.8) text += " I would have sent " + last(v.w.names[best.id]) + ", for about " + many(Math.round(gap), "run") + " more by the end.";
+        say(i, "sent", 8, text);
+      } else if (known && row && gap >= 1 && best.id !== p.id) {
+        say(i, "sent", 6, "I would have sent " + last(v.w.names[best.id]) + " in before " + last(p.name) + ". Playing out the rest of the innings, I get about " + many(Math.round(gap), "run") + " more that way.");
+      }
+    }
+
+    /* What a wicket is worth decides between risk and patience. */
+    function tempo(b, i) {
+      var left = 120 - b.n, need = b.innings ? b.target - b.score : 0;
+      if (!tools.captain || !model || left < 12 || b.lost > 7 || (b.innings && need <= 6)) return;
+      var w = tools.captain.worth(tools.curve, d.model, { innings: b.innings, n: b.n, score: b.score, lost: b.lost, target: b.target }), p = chance(b);
+      if (p < 0.03 || p > 0.97) return;
+      if (w <= 4 && !S.swing) {
+        S.swing = 1;
+        say(i, "tempo", 6, "Time for " + short(b.team) + " to swing. Losing a wicket now would hurt them about as much as " + many(Math.round(w), "run") + ", so the risk is cheap.");
+      } else if (w >= 11 && b.n >= 36 && !S.calmly && !S.swing) {
+        S.calmly = 1;
+        say(i, "tempo", 5, "No need for " + short(b.team) + " to gamble. A wicket here would hurt as much as losing " + (w >= 14.5 ? "15 runs or more" : Math.round(w) + " runs") + ".");
+      }
+    }
+
+    /* The over to go after: a bowler clearly easier than the average one. */
+    function target(b, i) {
+      var r = b.over >= 4 && b.bowler ? room(i) : null;
+      if (!r || r.t.done !== b.over - 1) return;
+      var e = r.rate(b.bowler.id);
+      if (!e.known || e.runs < 0.9 || !rested("target", b.innings * 20 + b.over, 6)) return;
+      var u = why(e, false);
+      say(i, "target", 5, "This is an over to attack. " + last(b.bowler.name) + " should cost about " + e.runs.toFixed(1) + " more than an average bowler here" + (u ? ": " + u : "") + ".");
+    }
+
     function overEnd(b, i, clock) {
       var p = model ? chance(b) : 0, team = short(b.team), other = short(b.innings ? d.first : d.second), done = b.n / 6;
       var move = model ? p - S.start : 0, live = b.lost < 10 && !(b.innings && b.score >= b.target) && b.n < 120;
@@ -200,6 +262,7 @@
         say(i, "dare", 7, "How the brave call went: " + many(S.overRuns, "run") + (S.overWk ? " and " + many(S.overWk, "wicket") : ", no wicket") + ".");
       }
       if (!live) return;
+      if (done >= 6 && done <= 18) tempo(b, i);
       if (S.overWk >= 2 && b.bowler && S.overBy === b.bowler.id) {
         say(i, "turn", 9, "What an over from " + last(b.bowler.name) + ": " + S.overWk + " wickets for " + many(S.overRuns, "run") + "." + (move <= -0.05 ? " " + other + " go up " + pts(move) + " to " + pct(1 - p) + "." : ""));
       } else if (Math.abs(move) >= 0.1 && !S.overWk) {
@@ -249,10 +312,11 @@
         var s = (S.bowled[b.bowler.id] = S.bowled[b.bowler.id] || { overs: {}, name: b.bowler.name });
         s.overs[b.over] = 1;
       }
-      if (d.balls[i - 1] && d.balls[i - 1].innings === b.innings && d.balls[i - 1].over !== b.over) brave(b, i);
+      if (d.balls[i - 1] && d.balls[i - 1].innings === b.innings && d.balls[i - 1].over !== b.over) { brave(b, i); target(b, i); }
       duel(b, i, clock);
+      arrival(b, i);
       newBatter(b, i, clock);
-      if (b.out) wicket(b, i, S.before, clock); else { milestone(b, i); luck(b, i, clock); }
+      if (b.out) { wicket(b, i, S.before, clock); vacancy(b, i); } else { milestone(b, i); luck(b, i, clock); }
       if (b.legal && b.n % 6 === 0) overEnd(b, i, clock);
       if (b.innings && b.score >= b.target) say(i, "end", 10, short(b.team) + " have done it, with " + many(120 - b.n, "ball") + " to spare.");
       else if (b.innings && (b.lost >= 10 || b.n >= 120)) say(i, "end", 10, b.score === b.target - 1 ? "Scores level. This one needs a Super Over." : short(d.first) + " win by " + many(b.target - 1 - b.score, "run") + ".");

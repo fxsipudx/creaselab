@@ -59,3 +59,36 @@ batter 67% of the time against 64%.
 
 **Sent to the exam:** the choice model and P. Match-ups are dropped. Fixed
 before 2024-26 was scored.
+
+## Final exam, 2024-26: pass
+
+Opened once. 3,586 moments.
+
+| | Both | IPL | BBL |
+| --- | --- | --- | --- |
+| Who comes in, log loss | **-.0319 [-.0432, -.0208]** | **-.0311 [-.0455, -.0174]** | **-.0334 [-.0499, -.0164]** |
+| Runs a ball at the start | **-.0053 [-.0085, -.0021]** | **-.0063 [-.0105, -.0019]** | -.0035 [-.0081, +.0012] |
+| Dismissals at the start, x1000 | **-.052 [-.093, -.012]** | **-.052 [-.102, -.001]** | -.052 [-.118, +.010] |
+| Honesty: runs, dismissals | 1.12, 1.00 | 1.09, 1.02 | 1.07, 0.73 |
+
+The model named the next batter 67% of the time (65% from usual position). When
+it gave a man 2-7%, he came in 4.9% of the time against 4.1% said. The BBL is
+not clear alone on how a batter starts.
+
+## Batting order rarely matters
+
+Playing out 2,300 real moments from 2025-26, 1,500 times each: the captain's man
+was within 0.3 runs of the best choice 76% of the time, and gave up more than
+0.9 runs one time in fifty. A new batter scores about 0.4 runs a ball less than
+usual on his first two balls in every phase, so a late hitter is not free.
+
+This sum treats each batter's ratings, slow start and dismissal chance as fixed.
+It leaves out match-ups, which did not help here, and it cannot see a batter
+changing his risk. It is not proven as advice, and the page says so. The friend
+disagrees with an order only at a run or more.
+
+## When to attack
+
+What a wicket is worth in runs comes from the win model. It is not a test of
+whether swinging works. The page calls risk cheap at 4 runs or fewer and
+suggests patience at 11 or more.

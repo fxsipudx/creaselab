@@ -5,7 +5,10 @@ const load = (f, v) => new Function(fs.readFileSync(path.join(__dirname, "..", f
 const LIVE = load("data/live-data.js", "LIVE"), FRIEND = load("data/friend-data.js", "FRIEND");
 const Curve = require("../js/curve.js"), Balls = require("../js/balls.js"), Friend = require("../js/friend.js"), Engine = require("../js/engine.js");
 const Captain = require("../js/captain.js"), CAPTAIN = load("data/captain-data.js", "CAPTAIN");
-const tools = { curve: Curve, captain: Object.assign({ data: CAPTAIN }, Captain), short: Balls.short, start: Balls.chaseStart(Curve), evidence: Engine.evidence };
+const Batting = require("../js/batting.js"), BATTING = load("data/batting-data.js", "BATTING");
+const tools = { curve: Curve, batting: Object.assign({ data: BATTING }, Batting), sheets: {}, captain: Object.assign({ data: CAPTAIN }, Captain), short: Balls.short, start: Balls.chaseStart(Curve), evidence: Engine.evidence };
+/* Team sheets: everyone who bats in a made-up match, plus a few who do not. */
+const sheets = (items) => { const out = {}; items.forEach((i) => [i.batsman, i.otherBatsman].forEach((p) => { if (!p || !p.athlete || !p.athlete.id) return; const t = (out[i.team.displayName] = out[i.team.displayName] || {}); t[p.athlete.id] = p.athlete.displayName; })); Object.keys(out).forEach((t, k) => { Object.keys(BATTING.players).slice(k * 5, k * 5 + 4).forEach((id) => (out[t][id] = out[t][id] || "Player " + "ABCD"[k] + id.slice(-1))); out[t] = Object.entries(out[t]).map(([id, name]) => ({ id, name })); }); return out; };
 const say = (items, names, model) => { const d = Balls.match(Balls.read(items), names, model, Curve, ""); d.league = model.league; return { d, said: Friend.talk(d, FRIEND, tools) }; };
 
 /* A plain made-up match: `seed` decides runs and wickets. */
@@ -33,7 +36,8 @@ function invent(seed) {
   return { items, names: ["Alpha Reds", "Beta Blues"] };
 }
 
-function check(items, names, model, step) {
+function check(items, names, model, step, given) {
+  tools.sheets = given || sheets(items);
   const full = say(items, names, model);
   for (const s of full.said) {
     assert(!/undefined|NaN|null|Infinity|\u2014/.test(s.text), "bad words: " + s.text);
@@ -57,7 +61,7 @@ assert.equal(Balls.dropped("he dropped this length ball into the covers", "run")
 for (const f of process.argv.slice(2)) {
   const j = JSON.parse(fs.readFileSync(f)), items = (j.commentary ? j.commentary.items : j).slice().sort((a, b) => a.sequence - b.sequence), names = [...new Set(items.map((i) => i.team.displayName || i.team.name))];
   if (names.length < 2) names.push("The others"); // only one innings saved
-  const r = check(items, names, LIVE[/Sixers|Stars|Heat|Renegades/.test(names) ? "bbl" : "ipl"], 9);
+  const r = check(items, names, LIVE[/Sixers|Stars|Heat|Renegades/.test(names) ? "bbl" : "ipl"], 9, fs.existsSync(f + ".sheet") ? JSON.parse(fs.readFileSync(f + ".sheet")) : null);
   console.log(`\n=== ${names.join(" v ")}: ${r.said.length} remarks`);
   for (const s of r.said) console.log(`${s.innings ? "chase " : "first "}${String(Math.floor(s.n / 6)).padStart(2)}.${s.n % 6} [${s.kind}] ${s.text}`);
 }

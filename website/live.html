@@ -72,6 +72,15 @@
           <tbody id="next"></tbody>
         </table>
       </section>
+      <section id="bat-part" hidden>
+        <h2 id="bat-title">Who is next?</h2>
+        <table>
+          <caption>Runs by the end of the innings compared with the best choice, after playing out the rest 1,500 times</caption>
+          <thead><tr><th scope="col">Batter</th><th scope="col" class="r">Usually bats</th><th scope="col" class="r">Runs</th><th scope="col" class="r">Captains</th></tr></thead>
+          <tbody id="bat"></tbody>
+        </table>
+        <p id="bat-note" class="small muted" style="margin-top:12px"></p>
+      </section>
       <section id="room-part" hidden>
         <h2 id="room-title">Who should bowl?</h2>
         <table>
@@ -107,7 +116,7 @@
         <h2>How far to trust this</h2>
         <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
         <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
-        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. It was tested on three seasons it had not learned from, and its gaps between bowlers were close to right. They are small: one over rarely moves a match by more than a few points. It does not know about injuries, tiredness or plans. Player records cover T20s since 2024, and head-to-heads go back further.</p>
+        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. It was tested on three seasons it had not learned from, and its gaps between bowlers were close to right. They are small: one over rarely moves a match by more than a few points. It does not know about injuries, tiredness or plans. How each batter tends to start passed the same kind of test. The batting order built from it has not been proven, and it shows that the order rarely matters by more than a run. Player records cover T20s since 2024, and head-to-heads go back further.</p>
       </div>
     </section>
   </main>
@@ -130,8 +139,10 @@
   <script src="data/live-data.js"></script>
   <script src="data/friend-data.js"></script>
   <script src="data/captain-data.js"></script>
+  <script src="data/batting-data.js"></script>
   <script src="js/curve.js"></script>
   <script src="js/captain.js"></script>
+  <script src="js/batting.js"></script>
   <script src="js/balls.js"></script>
   <script src="js/friend.js"></script>
   <script src="js/engine.js"></script>

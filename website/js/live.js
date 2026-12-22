@@ -57,7 +57,7 @@
     var d = Balls.match(Balls.read(items), names, LIVE[S.league], Curve, event.competitions[0].status.summary);
     d.event = event; d.state = phase(event); d.league = S.league; d.day = event.date.slice(0, 10);
     if (!d.balls.length) return d;
-    d.said = Friend.talk(d, FRIEND, { short: short, start: Balls.chaseStart(Curve), evidence: Engine.evidence, captain: Object.assign({ data: CAPTAIN }, Captain), curve: Curve });
+    d.said = Friend.talk(d, FRIEND, { short: short, start: Balls.chaseStart(Curve), evidence: Engine.evidence, captain: Object.assign({ data: CAPTAIN }, Captain), curve: Curve, batting: Object.assign({ data: BATTING }, Batting), sheets: S.sheets });
     var w = event.competitions[0].competitors.filter(function (c) { return String(c.winner) === "true"; });
     d.winner = d.state === "post" && w.length === 1 ? w[0].team.displayName : null;
     return d;
@@ -300,6 +300,32 @@
     $("room-plan").textContent = sure ? "Best way to use the rest: " + best.overs.map(function (o) { return o.over + " " + short(names[o.bowler]); }).join(", ") + "." : "";
   }
 
+  /* Who is still to come, who captains would send, and what each adds by the end. */
+  function drawBatting(d) {
+    var b = d.now, last = d.balls[d.balls.length - 1], B = Batting, sheet = S.sheets && S.sheets[b.team], on = d.model && d.state === "in" && b === last && sheet && b.n < 116 && b.lost < 9 && !(b.innings && b.score >= b.target);
+    var seen = {}, names = {}, pool = [];
+    if (on) {
+      d.balls.forEach(function (z) { if (z.innings === b.innings) [z.striker, z.other].forEach(function (p) { if (p) seen[p.id] = 1; }); });
+      sheet.forEach(function (p) { names[p.id] = p.name; if (!seen[p.id]) pool.push(p.id); });
+    }
+    var gone = b.out && b.gone ? b.gone.id : null, stay = on ? [b.other, b.striker].filter(function (p) { return p && p.id !== gone; })[0] : null;
+    $("bat-part").hidden = !stay || pool.length < 2;
+    if ($("bat-part").hidden) return;
+    var p = B.choice(BATTING, pool, { h: B.phase(b.n), lost: Math.max(1, b.lost + (gone ? 0 : 1)), mate: B.who(BATTING, stay.id).h });
+    var rows = B.solve(BATTING, S.league, b.n, stay.id, stay.faced || 0, pool), body = $("bat"), worth = Captain.worth(Curve, d.model, b);
+    body.textContent = "";
+    $("bat-title").textContent = gone ? "Who should come in now?" : "If a wicket falls now, who is next?";
+    rows.forEach(function (r) {
+      var me = BATTING.players[r.id], tr = el("tr"), th = el("th", names[r.id]), known = me && me.n >= 10; th.scope = "row";
+      tr.appendChild(th);
+      tr.appendChild(el("td", known ? String(Math.round(me.pos)) : "", "r"));
+      tr.appendChild(el("td", !known ? "Unknown" : r.miss < 0.05 ? "Best" : "−" + r.miss.toFixed(1), "r"));
+      tr.appendChild(el("td", pct(p[r.id]), "r"));
+      body.appendChild(tr);
+    });
+    $("bat-note").textContent = "Right now a wicket hurts " + short(b.team) + " about as much as losing " + (worth >= 14.5 ? "15 runs or more" : many(Math.round(worth), "run")) + (worth <= 4 ? ", so the risk is cheap." : worth >= 11 ? ", so patience pays." : ".");
+  }
+
   function drawPast(d) {
     var ends = d.balls.filter(function (b) { return b.innings && b.n && b.n % 6 === 0 && b.n >= 36 && b.n < 120 && b.score < b.target && b.lost < 10; });
     var b = d.model && d.state !== "post" ? ends[ends.length - 1] : null;
@@ -327,7 +353,7 @@
   }
 
   function hide() {
-    ["chance-box", "friend-part", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part", "room-part"].forEach(function (k) { $(k).hidden = true; });
+    ["chance-box", "friend-part", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part", "room-part", "bat-part"].forEach(function (k) { $(k).hidden = true; });
   }
   function drawNone(league) {
     S.data = null; S.id = null;
@@ -343,7 +369,7 @@
     if (!d.balls.length) return drawPre(d.event);
     $("live-title").textContent = headline(d);
     $("live-sub").textContent = subline(d);
-    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawRoom(d); drawPeople(d); drawPast(d);
+    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawBatting(d); drawRoom(d); drawPeople(d); drawPast(d);
   }
 
   /* ---------- control ---------- */
@@ -380,8 +406,19 @@
           if (event && phase(event) === "pre") return { commentary: { items: [] } };
           throw e;
         });
-    return Promise.all([state, calls]).then(function (r) {
+    /* Team lists change only when a substitute comes in, so ask now and then. */
+    var stale = S.sheetOf !== id || Date.now() - S.sheetAt > 6e5;
+    var teams = stale && event && phase(event) !== "pre"
+      ? get(base + "/summary?event=" + id + "&t=" + Math.floor(Date.now() / 6e5)).then(function (r) {
+          var o = {};
+          (r.rosters || []).forEach(function (t) { o[t.team.displayName] = (t.roster || []).map(function (p) { return { id: p.athlete.id, name: p.athlete.displayName }; }); });
+          S.sheetAt = Date.now(); S.sheetOf = id;
+          return o;
+        }).catch(function () { return S.sheetOf === id ? S.sheets : {}; })
+      : Promise.resolve(S.sheetOf === id ? S.sheets : {});
+    return Promise.all([state, calls, teams]).then(function (r) {
       if (turn !== S.turn) return;
+      S.sheets = r[2];
       S.events = S.events.map(function (e) { return e.id === id ? r[0] : e; });
       S.data = build(r[0], (r[1].commentary || {}).items || []);
       S.stamp = Date.now(); S.failed = false; S.behind = behind(S.data);
