@@ -52,9 +52,11 @@
     $("bar").style.width = 100 * m.chasing + "%";
     $("chasing-end").textContent = "Chasing " + pct(m.chasing);
     $("defending-end").textContent = "Defending " + pct(1 - m.chasing);
-    var run = 100 * (m.afterRun - m.chasing);
+    var run = m.extraRunChaserPp;
     $("price").textContent =
-      (s.wickets === 9
+      (m.afterWicket === null
+        ? "One more wicket ties the regulation scores, so the chase is not a guaranteed loss. Any tiebreak is outside this estimate. "
+        : s.wickets === 9
         ? "One wicket ends the chase. "
         : "With one more wicket down at this score, the estimate is " + pct(m.afterWicket) + ". ") +
       (s.target - s.score === 1

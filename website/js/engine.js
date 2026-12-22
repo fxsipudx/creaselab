@@ -24,9 +24,17 @@
   function leverage(E, s) {
     if ([6, 10, 15].indexOf(s.completed) < 0) return null;
     var d = defend(E, s.completed, s.score, s.wickets, s.target);
-    var w = s.wickets === 9 ? 1 : defend(E, s.completed, s.score, s.wickets + 1, s.target);
+    var tie = s.target - s.score === 1 && s.wickets === 9;
+    var w = tie ? null : s.wickets === 9 ? 1 : defend(E, s.completed, s.score, s.wickets + 1, s.target);
     var r = s.score + 1 >= s.target ? 0 : defend(E, s.completed, s.score + 1, s.wickets, s.target);
-    return { chasing: 1 - d, afterWicket: 1 - w, afterRun: 1 - r };
+    var run = s.score + 1 >= s.target ? d : d - r;
+    return {
+      chasing: 1 - d,
+      afterWicket: tie ? null : 1 - w,
+      afterRun: 1 - r,
+      extraWicketDefenderPp: tie ? null : 100 * (w - d),
+      extraRunChaserPp: 100 * run
+    };
   }
 
   function rate(k, n) {

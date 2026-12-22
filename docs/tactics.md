@@ -182,11 +182,21 @@ evidence, not fallback coaching advice.
   Unknown restrictions suppress coverage advice. No matchup effect,
   win uplift, or probability that a future over is reached is inferred.
 - At overs 6/10/15 only, compare the frozen scoreboard at the same ball
-  count with one more wicket or a one-run score change. The local ratio
-  divides the defender's percentage-point wicket gain by its one-run
-  saving gain. It is not a causal price, an exact run equivalent, or
-  a forecast for a particular bowler. The two sides' probabilities sum
-  to one. No interpolation is made between checkpoints.
+  count with one more wicket or a one-run score change. When one more
+  run wins, `extra_run_chaser_pp` is the incremental gain from the
+  current chase probability to certain victory: `100 * defending`, not
+  the current chase probability itself. If nine wickets are down at
+  level scores (`target - score == 1`), another wicket without a run
+  ends regulation in a tie. The tiebreak value is outside this win
+  estimate, so `extra_wicket_defender_pp` and `local_runs_per_wicket`
+  are null and `extra_wicket_result` is `"regulation_tie"`; that key is
+  emitted only at this boundary. With more than one run required, a
+  tenth wicket is a defending win; with eight or fewer down it is only
+  a state change. The local ratio divides the defender's
+  percentage-point wicket gain by its one-run saving gain. It is not a
+  causal price, an exact run equivalent, or a forecast for a particular
+  bowler. The two sides' probabilities sum to one. No interpolation is
+  made between checkpoints.
 
 ## Optional descriptive selection forecast
 

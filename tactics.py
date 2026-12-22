@@ -21,24 +21,34 @@ def leverage(model, completed, score, lost, target):
         point=f"chase{completed}", score=score, wickets=lost, target=target, limit=120
     )
     defend = model.predict(state)
-    wicket = 1.0 if lost == 9 else model.predict(dict(state, wickets=lost + 1))
+    regulation_tie = lost == 9 and target - score == 1
+    wicket = (
+        None
+        if regulation_tie
+        else 1.0
+        if lost == 9
+        else model.predict(dict(state, wickets=lost + 1))
+    )
     saved = model.predict(dict(state, score=score - 1)) if score else None
     run = (
-        1.0 - defend
+        defend
         if score + 1 >= target
         else defend - model.predict(dict(state, score=score + 1))
     )
-    diff = wicket - defend
-    return dict(
+    diff = None if wicket is None else wicket - defend
+    result = dict(
         defending=defend,
         chasing=1 - defend,
-        extra_wicket_defender_pp=100 * diff,
+        extra_wicket_defender_pp=None if diff is None else 100 * diff,
         extra_run_chaser_pp=100 * run,
         saved_run_defender_pp=None if saved is None else 100 * (saved - defend),
         local_runs_per_wicket=diff / (saved - defend)
-        if saved is not None and saved > defend and diff > 0
+        if diff is not None and saved is not None and saved > defend and diff > 0
         else None,
     )
+    if regulation_tie:
+        result["extra_wicket_result"] = "regulation_tie"
+    return result
 
 
 def rotation(used, last, strike, n, restricted):

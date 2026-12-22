@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from tactics import advise, rotation
+from tactics import advise, leverage, rotation
 from tactical_choice import forecast
 from tactical_rotation import plans
 from tactical_rules import profile
@@ -171,6 +171,35 @@ class TacticalTest(unittest.TestCase):
         self.assertEqual(r["scenarios"]["start_11"]["next_outside_cap"], 2)
         self.assertEqual(r["scenarios"]["start_12"]["next_outside_cap"], 5)
         self.assertEqual(r["next_over_if_no_wickets"][1]["still_needed"], 59)
+
+    def test_leverage_terminal_boundaries(self):
+        eight_one = leverage(Model(), 10, 99, 8, 100)
+        self.assertAlmostEqual(eight_one["extra_wicket_defender_pp"], 5)
+        self.assertAlmostEqual(eight_one["extra_run_chaser_pp"], 60.2)
+        self.assertAlmostEqual(eight_one["local_runs_per_wicket"], 25)
+        self.assertNotIn("extra_wicket_result", eight_one)
+
+        eight_two = leverage(Model(), 10, 98, 8, 100)
+        self.assertAlmostEqual(eight_two["extra_wicket_defender_pp"], 5)
+        self.assertAlmostEqual(eight_two["extra_run_chaser_pp"], 0.2)
+        self.assertNotIn("extra_wicket_result", eight_two)
+
+        nine_two = leverage(Model(), 10, 98, 9, 100)
+        self.assertAlmostEqual(nine_two["defending"], 0.654)
+        self.assertAlmostEqual(nine_two["chasing"], 0.346)
+        self.assertAlmostEqual(nine_two["extra_wicket_defender_pp"], 34.6)
+        self.assertAlmostEqual(nine_two["extra_run_chaser_pp"], 0.2)
+        self.assertAlmostEqual(nine_two["local_runs_per_wicket"], 173)
+        self.assertNotIn("extra_wicket_result", nine_two)
+
+        nine_one = leverage(Model(), 10, 99, 9, 100)
+        self.assertAlmostEqual(nine_one["defending"], 0.652)
+        self.assertAlmostEqual(nine_one["chasing"], 0.348)
+        self.assertIsNone(nine_one["extra_wicket_defender_pp"])
+        self.assertIsNone(nine_one["local_runs_per_wicket"])
+        self.assertEqual(nine_one["extra_wicket_result"], "regulation_tie")
+        self.assertAlmostEqual(nine_one["extra_run_chaser_pp"], 65.2)
+        self.assertAlmostEqual(nine_one["saved_run_defender_pp"], 0.2)
 
     def test_unknown_and_illegal(self):
         r = advise(dict(fixture(), surge="unknown"), Model())
