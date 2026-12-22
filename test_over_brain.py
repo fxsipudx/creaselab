@@ -1,4 +1,5 @@
 import unittest
+from datetime import date
 
 import numpy as np
 
@@ -24,11 +25,11 @@ class Fake:
 class Brain(unittest.TestCase):
     def test_ratings_recover_a_planted_gap_and_ignore_later_balls(self):
         b = Fake()
-        day = "1919-01-01"  # ordinal 700534, inside the made-up balls
+        day = "1919-01-01"  # falls inside the made-up balls
         r = ratings.fit(b, day)
         gap = r["bowl_runs"][6].mean() - r["bowl_runs"][7].mean()
         self.assertAlmostEqual(gap, 0.5, delta=0.15)
-        later = b.day >= 700534
+        later = b.day >= date.fromisoformat(day).toordinal()
         self.assertTrue(later.any() and not later.all())
         b.runs[later] += 100
         np.testing.assert_allclose(ratings.fit(b, day)["bowl_runs"], r["bowl_runs"])
