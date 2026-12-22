@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [Do mis-hits show what the scorecard hides?](docs/research/mis-hits.md) | No. Remaining-run error 21.51 to 21.49, interval across zero. More mis-hits went with slightly more runs later. |
 | [Can one smooth model cover every ball?](docs/research/every-ball.md) | As accurate as v1 across 2,403 matches, not proven better. Neither clearly beats a run-rate rule. Live page only. |
 | [Is the next scoreboard revision predictable out of year?](docs/research/forecast-consistency.md) | FAIL: augmented vs zero revision MSE -.000048, paired 95% [-.000386,+.000302], across 2,858 held-year transitions from 478 matches (2020-26). Keep v1. |
 | [Is the one-over generative continuation consistent with the direct chase curve?](docs/research/continuation-check.md) | Across 394 IPL chases, scoreboard-v2 14-over direct vs dynamic over-15 continuation differed by .864 percentage points mean absolute. Starter proxy adds information; descriptive only. |
