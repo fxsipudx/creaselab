@@ -1,0 +1,44 @@
+# Who should bat next, and when should they attack?
+
+Written before scoring.
+
+**Moments.** Every wicket (or retirement) that brought in a new batter, IPL and
+BBL 2018-26, full matches. Candidates are the announced side, plus any
+substitute already in the game, who have not batted. Known: over, score, wickets,
+target, the partner, the bowler.
+
+## 1. Who will come in
+
+A choice model over the candidates: usual batting position (last 15 T20 innings
+anywhere, before match day) as rank and distance from the vacancy, rating for the
+phase, whether he gives a left-right pair, all by phase.
+
+**Pass:** log loss below a rule that only uses usual position, upper 95%
+endpoint under zero, and choices given under 7% must happen 3-7% of the time or
+less.
+
+## 2. How he will do
+
+Target: runs and dismissals over his first 12 balls (or fewer if the innings
+ends), per ball.
+
+- S: phase, over, wickets, innings, required rate, scoring level.
+- P: S plus his rating for the phase.
+- M: P plus the match-up with the bowling side's remaining overs of pace and
+  spin, and with the bowler on.
+
+**Pass, for ranking batters:** P or M beats S on runs and on dismissals, upper
+95% endpoint under zero, and one run said is 0.6 to 1.4 runs in fact.
+
+**Order.** If 2 passes, the brain sends in the batter whose order gives the most
+expected runs to the end: each man's rating by phase, the balls left, the usual
+slow start of a new batter, and the wickets left. This sum is not itself proven;
+the page must say so.
+
+## 3. When to attack
+
+No fitting. From the win model already shown: how many runs a wicket is worth
+now. From the bowling brain, which passed its exam: which bowler left is the
+one to go after.
+
+Development on 2020-23. Seasons 2024-26 are opened once.
