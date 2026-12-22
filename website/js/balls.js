@@ -39,9 +39,17 @@
   function match(balls, names, model, Curve, summary) {
     var d = { balls: balls, names: names, why: "" };
     if (!balls.length) return d;
-    d.first = balls[0].team;
-    d.second = names[0] === d.first ? names[1] : names[0];
     var one = balls.filter(function (b) { return !b.innings; }), two = balls.filter(function (b) { return b.innings; }), end = one[one.length - 1];
+    var other = function (n) { return names[0] === n ? names[1] : names[0]; };
+    d.first = end ? end.team : other(two[0].team);
+    d.second = end ? other(end.team) : two[0].team;
+    d.limit = balls[balls.length - 1].limit || 120;
+    if (!end) {
+      d.why = "The feed has not sent the first innings, so there is no win chance.";
+      d.closed = true;
+      d.now = balls[balls.length - 1];
+      return d;
+    }
     if (balls.some(function (b) { return b.limit !== 120; }) || (two.length && two[0].target !== end.score + 1) || /DLS|D\/L|reduced|revised/i.test(summary || "")) {
       d.why = "This match was shortened or had its target revised. The model only knows full 20-over games, so there is no win chance.";
     } else {
@@ -49,10 +57,10 @@
       d.model = model;
       d.start = Curve.firstWin(model, { innings: 0, n: 0, score: 0, lost: 0, target: null });
     }
-    d.closed = two.length > 0 || end.lost >= 10 || end.n >= 120;
+    d.closed = two.length > 0 || end.lost >= 10 || end.n >= d.limit;
     d.now = balls[balls.length - 1];
     if (d.closed && !two.length) {
-      d.now = { innings: 1, n: 0, score: 0, lost: 0, target: end.score + 1, team: d.second, limit: 120, over: 0, text: "Innings break" };
+      d.now = { innings: 1, n: 0, score: 0, lost: 0, target: end.score + 1, team: d.second, limit: d.limit, over: 0, text: "Innings break" };
       if (!d.why) d.now.p = Curve.firstWin(model, d.now);
     }
     return d;

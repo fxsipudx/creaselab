@@ -75,8 +75,8 @@
       <section id="bat-part" hidden>
         <h2 id="bat-title">Who is next?</h2>
         <table>
-          <caption>Runs by the end of the innings compared with the best choice, after playing out the rest 1,500 times</caption>
-          <thead><tr><th scope="col">Batter</th><th scope="col" class="r">Usually bats</th><th scope="col" class="r">Runs</th><th scope="col" class="r">Captains</th></tr></thead>
+          <caption>Chance: how often captains send a man like this. Suits now: runs over 10 balls in this phase against their usual choice, with a wicket costing 5.5</caption>
+          <thead><tr><th scope="col">Batter</th><th scope="col" class="r">Usually bats</th><th scope="col" class="r">Chance</th><th scope="col" class="r">Suits now</th></tr></thead>
           <tbody id="bat"></tbody>
         </table>
         <p id="bat-note" class="small muted" style="margin-top:12px"></p>
@@ -84,8 +84,8 @@
       <section id="room-part" hidden>
         <h2 id="room-title">Who should bowl?</h2>
         <table>
-          <caption>Cost of picking him is in runs over the rest of the innings, so saving a good bowler is not punished. “This over” is runs against an average bowler, and the last column is how often captains would pick him.</caption>
-          <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">Cost</th><th scope="col" class="r">This over</th><th scope="col" class="r">Wicket</th><th scope="col" class="r">Captains</th></tr></thead>
+          <caption>“This over” is runs against an average bowler, with a wicket taking off 5.5, so lower is better. A man not used yet is charged a little extra, because captains usually have a reason. It does not count saving a man for later. The last column is how often captains would pick him.</caption>
+          <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">This over</th><th scope="col" class="r">Captains</th></tr></thead>
           <tbody id="room"></tbody>
         </table>
         <p id="room-plan" class="small muted" style="margin-top:12px"></p>
@@ -116,7 +116,7 @@
         <h2>How far to trust this</h2>
         <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
         <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
-        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. It was tested on three seasons it had not learned from, and its gaps between bowlers were close to right. They are small: one over rarely moves a match by more than a few points. It does not know about injuries, tiredness or plans. How each batter tends to start passed the same kind of test. The batting order built from it has not been proven, and it shows that the order rarely matters by more than a run. Player records cover T20s since 2024, and head-to-heads go back further.</p>
+        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. It was tested on three seasons it had not learned from, and its gaps between bowlers were close to right. They are small: one over rarely moves a match by more than a few points. It does not plan the overs after that, because our plans did not pass their test. It does not know about injuries, tiredness or plans. The next-batter list shows who captains usually send. It also shows who suits this phase of the innings, which held up on seasons it had not learned from. It does not say who they should send, because our advice on that failed its test. Player records cover T20s since 2024, and head-to-heads go back further.</p>
       </div>
     </section>
   </main>

@@ -3,7 +3,7 @@
     python -m companion.batting
 
 The two models passed docs/research/batting-brain.md and are refitted here on
-every season. The page plays out the rest of the innings with these numbers.
+every season. The page uses them for who is likely next and who suits the moment.
 """
 
 import json
@@ -22,6 +22,9 @@ from companion.captain import active, espn
 from cricket import load
 
 ROOT = Path(__file__).resolve().parent.parent
+# How much an average rating and a phase speciality count, for runs then dismissals.
+# Learned on seasons before 2026 and judged in docs/research/judge.md part 6.
+NOW = [[0.52, 0.98], [0.53, 1.25]]
 FACED = (1, 3, 6, 11, 21)  # balls faced where the "new batter" adjustment changes
 
 
@@ -76,7 +79,7 @@ def main():
     players = {}
     for p in keep:
         players[ids[p]] = dict(h=known.get(p, (0, None))[0], pos=round(bb.usual(history, p, today), 2), n=len(history.get(p, ())), r=[round(float(ob.look(r, "bat_runs", p, h)), 4) for h in range(3)], o=[round(float(ob.look(r, "bat_out", p, h)), 5) for h in range(3)])
-    data = dict(built=today, beta=[round(float(b), 6) for b in beta], w=weights, base=base, faced=FACED, shape=shape, players=players, fresh=dict(h=0, pos=8.5, n=0, r=[ob.NEW["bat_runs"]] * 3, o=[ob.NEW["bat_out"]] * 3))
+    data = dict(now=NOW, built=today, beta=[round(float(b), 6) for b in beta], w=weights, base=base, faced=FACED, shape=shape, players=players, fresh=dict(h=0, pos=8.5, n=0, r=[ob.NEW["bat_runs"]] * 3, o=[ob.NEW["bat_out"]] * 3))
     rng, cases = random.Random(4), []
     for _ in range(200):
         pool = rng.sample(sorted(players), rng.randint(2, 9))

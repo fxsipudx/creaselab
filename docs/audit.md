@@ -38,3 +38,18 @@ against .693), with an interval including zero. That shows no edge for us.
 
 Nothing needs deleting. Finished studies import each other and CI runs their
 tests, so they should move as groups after shared helpers are extracted.
+
+## Saved live scores, 22 December 2026
+
+Nine six-over checkpoints from two BBL matches were compared with the ball list. Two were
+saved with a score that was not the score at the end of the over:
+
+| Match | Checkpoint | Saved | True |
+| --- | --- | --- | --- |
+| 1545506 | first6 | 95/1 | 100/1 |
+| 1545505 | chase10 | 85/4 | 87/4 |
+
+In 1545506 the scoreboard ticked over to 6.0 overs before adding the last boundary. The
+chase10 score was also behind, but its polls were not kept. **The saved files are left as
+they were. Leave these two out of any score.** The recorder now saves a checkpoint only if
+the ball list agrees, which also stops a wide in the next over from getting in.

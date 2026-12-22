@@ -70,8 +70,8 @@
     if (!b.innings) return short(d.first) + " are " + b.score + " for " + b.lost;
     var need = b.target - b.score;
     if (need <= 0) return short(d.second) + " have got there";
-    if (b.n >= 120 || b.lost >= 10) return need === 1 ? "Scores level" : short(d.first) + " have won";
-    return short(d.second) + " need " + need + " off " + (120 - b.n);
+    if (b.n >= d.limit || b.lost >= 10) return need === 1 ? "Scores level" : short(d.first) + " have won";
+    return short(d.second) + " need " + need + " off " + (d.limit - b.n);
   }
   function subline(d) {
     var b = d.now;
@@ -80,7 +80,7 @@
       return "After " + over(b.n) + " overs, " + many(10 - b.lost, "wicket") + " left." +
         (d.model ? " Heading for about " + Math.round(Curve.projected(d.model, b)) + ". A recent average first innings is " + Math.round(d.model.par) + "." : "");
     }
-    var balls = 120 - b.n, need = b.target - b.score;
+    var balls = d.limit - b.n, need = b.target - b.score;
     if (!balls || need <= 0 || b.lost >= 10) return "";
     return many(10 - b.lost, "wicket") + " left, " + (6 * need / balls).toFixed(1) + " an over. Chasing " + b.target + ".";
   }
@@ -275,32 +275,27 @@
     $("room-part").hidden = !p;
     if (!p) return;
     var was = list[list.length - 1], s = { innings: was.innings, n: was.n, score: was.score, lost: was.lost, target: was.target };
-    var names = {}, body = $("room"), now = ends ? null : b.bowler && b.bowler.id, n = over - 1, form = Captain.today(CAPTAIN, ls), value = Captain.worth(Curve, d.model, s), best = Captain.solve(CAPTAIN, t, value, form);
-    list.forEach(function (z) { if (z.bowler) names[z.bowler.id] = z.bowler.name; });
-    var rows = Captain.able(t).map(function (q) {
-      var e = Captain.effect(CAPTAIN, q, n, t.pair, form[q]);
-      e.id = q; e.miss = best.miss(q);
-      return e;
-    }).sort(function (x, y) { return y.known - x.known || x.miss - y.miss; });
+    var names = {}, body = $("room"), now = ends ? null : b.bowler && b.bowler.id, n = over - 1, form = Captain.today(CAPTAIN, ls);
+    var sheet = S.sheets && S.sheets[was.innings ? d.first : d.second], squad = sheet && sheet.length ? sheet.map(function (q) { names[q.id] = q.name; return q.id; }) : null;
+    list.concat(ends ? [] : [b]).forEach(function (z) { if (z.bowler) names[z.bowler.id] = z.bowler.name; });
+    var rows = Captain.board(CAPTAIN, CAPTAIN[S.league], t, squad, form, now);
     body.textContent = "";
-    $("room-title").textContent = ends ? "Who should bowl over " + over + "?" : "Over " + over + ": was it the right call?";
-    rows.concat({ id: "OTHER" }).forEach(function (e) {
-      var other = e.id === "OTHER", tr = el("tr"), th = el("th", other ? "Someone new" : names[e.id]), left = other ? 0 : 4 - t.spells[e.id].length;
+    $("room-title").textContent = "Who suits over " + over + "?";
+    rows.forEach(function (e) {
+      var other = e.id === "OTHER", tr = el("tr"), th = el("th", other ? "Anyone else" : names[e.id]), used = (t.spells[e.id] || []).length;
       th.scope = "row";
-      var note = [other ? "" : left + " left", now === e.id || (other && now && !(now in t.spells)) ? "on now" : ""].filter(Boolean).join(", ");
+      var note = [other ? "" : used ? 4 - used + " left" : "not used yet", now === e.id || (other && now && !(now in t.spells)) ? "on now" : ""].filter(Boolean).join(", ");
       if (note) th.appendChild(el("span", note, "muted small sub"));
       tr.appendChild(th);
-      tr.appendChild(el("td", !e.known ? "Unknown" : e.miss < 0.05 ? "Best" : "+" + e.miss.toFixed(1), "r"));
-      tr.appendChild(el("td", e.known ? (e.runs < 0 ? "−" : "+") + Math.abs(e.runs).toFixed(1) : "", "r"));
-      tr.appendChild(el("td", e.known ? pct(Captain.odds(CAPTAIN.wicket[Captain.phase(n)], e.lift)) : "", "r"));
-      tr.appendChild(el("td", pct(p[e.id]), "r"));
+      tr.appendChild(el("td", other ? "" : !e.known ? "Unknown" : Math.abs(e.now) < 0.05 ? "0.0" : (e.now < 0 ? "−" : "+") + Math.abs(e.now).toFixed(1), "r"));
+      tr.appendChild(el("td", pct(e.chance), "r"));
       body.appendChild(tr);
     });
-    var sure = best.overs.every(function (o) { return (CAPTAIN.players[o.bowler] || {}).wr; });
-    $("room-plan").textContent = sure ? "Best way to use the rest: " + best.overs.map(function (o) { return o.over + " " + short(names[o.bowler]); }).join(", ") + "." : "";
+    $("room-plan").textContent = squad && squad.length > 11 ? "Someone has been substituted and the feed does not say who went off, so one of these men may be out of the game." : "";
   }
 
-  /* Who is still to come, who captains would send, and what each adds by the end. */
+  /* Who is still to come and who captains would send. And who suits this phase.
+     Not who should come: that is unproven. */
   function drawBatting(d) {
     var b = d.now, last = d.balls[d.balls.length - 1], B = Batting, sheet = S.sheets && S.sheets[b.team], on = d.model && d.state === "in" && b === last && sheet && b.n < 116 && b.lost < 9 && !(b.innings && b.score >= b.target);
     var seen = {}, names = {}, pool = [];
@@ -312,18 +307,18 @@
     $("bat-part").hidden = !stay || pool.length < 2;
     if ($("bat-part").hidden) return;
     var p = B.choice(BATTING, pool, { h: B.phase(b.n), lost: Math.max(1, b.lost + (gone ? 0 : 1)), mate: B.who(BATTING, stay.id).h });
-    var rows = B.solve(BATTING, S.league, b.n, stay.id, stay.faced || 0, pool), body = $("bat"), worth = Captain.worth(Curve, d.model, b);
+    var rows = pool.slice().sort(function (x, y) { return p[y] - p[x]; }).slice(0, 5), fit = B.suits(BATTING, p, B.phase(b.n)), body = $("bat"), worth = Captain.worth(Curve, d.model, b);
     body.textContent = "";
-    $("bat-title").textContent = gone ? "Who should come in now?" : "If a wicket falls now, who is next?";
-    rows.forEach(function (r) {
-      var me = BATTING.players[r.id], tr = el("tr"), th = el("th", names[r.id]), known = me && me.n >= 10; th.scope = "row";
+    $("bat-title").textContent = gone ? "Who is likely to come in now?" : "If a wicket falls now, who is next?";
+    rows.forEach(function (id) {
+      var me = BATTING.players[id], tr = el("tr"), th = el("th", names[id]), known = me && me.n >= 10; th.scope = "row";
       tr.appendChild(th);
       tr.appendChild(el("td", known ? String(Math.round(me.pos)) : "", "r"));
-      tr.appendChild(el("td", !known ? "Unknown" : r.miss < 0.05 ? "Best" : "−" + r.miss.toFixed(1), "r"));
-      tr.appendChild(el("td", pct(p[r.id]), "r"));
+      tr.appendChild(el("td", pct(p[id]), "r"));
+      tr.appendChild(el("td", !known ? "Unknown" : Math.abs(fit[id]) < 0.05 ? "0.0" : (fit[id] > 0 ? "+" : "−") + Math.abs(fit[id]).toFixed(1), "r"));
       body.appendChild(tr);
     });
-    $("bat-note").textContent = "Right now a wicket hurts " + short(b.team) + " about as much as losing " + (worth >= 14.5 ? "15 runs or more" : many(Math.round(worth), "run")) + (worth <= 4 ? ", so the risk is cheap." : worth >= 11 ? ", so patience pays." : ".");
+    $("bat-note").textContent = "Right now a wicket hurts " + short(b.team) + " about as much as losing " + (worth >= 14.5 ? "15 runs or more" : many(Math.round(worth), "run")) + ".";
   }
 
   function drawPast(d) {

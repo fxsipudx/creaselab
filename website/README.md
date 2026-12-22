@@ -15,6 +15,8 @@ the folder: `python3.11 -m http.server --directory website 8000`.
   `node website/test/captain.js` checks them against the Python.
 - `python -m companion.batting` rebuilds the batting brain, and
   `node website/test/batting.js` checks it.
+- `node website/test/sense.js` checks things every cricket fan knows. Add a check
+  there whenever the site says something silly.
 - `python -m companion.record bbl MATCH_ID` logs one live match.
 - `node website/test/parity.js` checks the browser engine against the Python.
 - Match counts in the HTML text and tables are written by hand. Update them

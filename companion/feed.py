@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from urllib.request import Request, urlopen
 
 URL = "https://site.api.espn.com/apis/site/v2/sports/cricket/{}/scoreboard"
+PLAYS = "https://site.api.espn.com/apis/site/v2/sports/cricket/{}/playbyplay?event={}&limit=700"
 SERIES = {"bbl": 8044, "ipl": 8048}
 
 
@@ -127,20 +128,38 @@ def checkpoint(before, now):
     """The v1 checkpoint reached at this observation, or None.
 
     A six-over checkpoint counts only if an earlier poll saw the over in
-    progress. Otherwise a wide at the start of the next over could already be
-    in the score, and a missed checkpoint is better than a wrong one.
+    progress. A wide at the start of the next over could still be in the score,
+    so the recorder also asks `clean_end`. A missed checkpoint is better than a
+    wrong one.
     """
     if now.phase == "break":
         return "break" if before and before.innings == 1 else None
     if now.phase != "live" or now.legal not in (36, 60, 90):
         return None
-    if (
-        not before
-        or before.innings != now.innings
-        or not now.legal - 6 < before.legal < now.legal
-    ):
+    if not before or before.innings != now.innings:
+        return None
+    # The overs can tick over before the last ball's runs are added. Look again then.
+    caught_up = before.legal == now.legal and (before.score, before.wickets) != (now.score, now.wickets)
+    if not (now.legal - 6 < before.legal < now.legal or caught_up):
         return None
     return ("chase" if now.innings == 2 else "first") + str(now.legal // 6)
+
+
+def ball_list(league, mid, timeout=10):
+    url = PLAYS.format(SERIES[league], mid)
+    with urlopen(Request(url, headers={"User-Agent": "creaselab"}), timeout=timeout) as r:
+        return (json.load(r).get("commentary") or {}).get("items") or []
+
+
+def clean_end(now, items):
+    """True if the score seen is exactly the score when the over's last legal ball was bowled.
+
+    The scoreboard still reads 6.0 overs after a wide in the seventh, so it cannot
+    tell the two apart. The ball list can.
+    """
+    seen = [i["innings"] for i in items if i.get("period") == now.innings and i.get("innings")]
+    end = next((x for x in seen if x["balls"] == now.legal), None)
+    return end is not None and (end["runs"], end["wickets"]) == (now.score, now.wickets)
 
 
 def digest(raw):

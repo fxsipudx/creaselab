@@ -1,4 +1,5 @@
-/* Who will the captain pick, who is cheapest, and how to share the overs left.
+/* Who will the captain pick, and who suits the next over. Sharing out the overs left
+   failed its test, so it is not here: see judge/planner.js.
    pick() mirrors tactical_artifact.probabilities; test/captain.js checks it. */
 (function (root) {
   "use strict";
@@ -91,51 +92,44 @@
     return e.runs - (value || 0) * (odds(C.wicket[h], e.lift) - C.wicket[h]);
   }
 
-  /* Best legal way to share the overs left: four each, never two in a row. One
-     solve prices every choice for the next over, including what it leaves for
-     later, so using up a good bowler early is charged for.
-     The batters and today's form count for the next over only. */
-  function solve(C, t, value, form, extra) {
-    var who = Object.keys(t.spells), NEWMAN, left, memo = {}, start = t.done, prices = [];
-    if (extra && who.indexOf(extra) < 0) who.push(extra);
-    NEWMAN = who.length; // a bowler not used yet: allowed, at a newcomer's price
-    left = who.map(function (p) { return 4 - (t.spells[p] || []).length; });
-    for (var i = 0; i <= NEWMAN; i++) {
-      var id = i === NEWMAN ? "" : who[i], row = [];
-      for (var n = start; n < 20; n++) row.push(price(C, id, n, value, n === start ? t.pair : null, n === start && form ? form[id] : null) + (i === NEWMAN ? 0.001 : 0));
-      prices.push(row);
-    }
-    /* code packs the overs left, base five; the over number follows from it and `free`. */
-    var power = who.map(function (_, i) { return Math.pow(5, i); }), code0 = left.reduce(function (s, x, i) { return s + x * power[i]; }, 0);
-    function go(n, prev, code) {
-      if (n === 20) return 0;
-      var key = (code * 16 + prev) * 21 + n, found = memo[key];
-      if (found !== undefined) return found[0];
-      var cost = Infinity, pick = NEWMAN;
-      for (var i = 0; i <= NEWMAN; i++) {
-        if (i !== NEWMAN && (i === prev || Math.floor(code / power[i]) % 5 < 1)) continue;
-        var c = prices[i][n - start] + go(n + 1, i, i === NEWMAN ? code : code - power[i]);
-        if (c < cost - 1e-9) { cost = c; pick = i; }
-      }
-      memo[key] = [cost, pick];
-      return cost;
-    }
-    function name(i) { return i === NEWMAN ? "OTHER" : who[i]; }
-    var each = {}, first = null;
-    for (i = 0; i <= NEWMAN; i++) {
-      if (i !== NEWMAN && (left[i] < 1 || t.last[who[i]])) continue;
-      var c = prices[i][0] + go(start + 1, i, i === NEWMAN ? code0 : code0 - power[i]);
-      each[name(i)] = c;
-      if (first === null || c < each[name(first)] - 1e-9) first = i;
-    }
-    var overs = [{ over: start + 1, bowler: name(first) }], prev = first, code = first === NEWMAN ? code0 : code0 - power[first];
-    for (n = start + 1; n < 20; n++) {
-      go(n, prev, code);
-      prev = memo[(code * 16 + prev) * 21 + n][1];
-      if (prev !== NEWMAN) code -= power[prev];
-      overs.push({ over: n + 1, bowler: name(prev) });
-    }
-    return { cost: each[name(first)], overs: overs, best: name(first), miss: function (id) { return each[id] - each[name(first)]; } };
+  /* Runs this over against an average bowler, a wicket counting 5.5. This number
+     passed docs/research/judge.md. The small extra for unused men was added afterwards
+     and still needs new matches. */
+  function cost(C, t, id, live) { return price(C, id, t.done, 5.5, t.pair, live) + held(C, t, id); }
+
+  /* A man still not used usually costs more than his record says: captains hold him
+     back for reasons we cannot see. Runs an over, regulars then part-timers. */
+  function held(C, t, id) { return t.spells[id] ? 0 : ((C.players[id] || {}).w || 0) >= 1.5 ? 0.24 : 0.73; }
+
+  /* The men on the team sheet not used yet who have a bowling record. */
+  function unused(C, t, squad) {
+    return (squad || []).filter(function (p, i) { var b = C.players[p]; return squad.indexOf(p) === i && !t.spells[p] && b && b.wr && b.cap !== 0; });
+  }
+
+  /* pick(), with the chance of someone new shared among the unused men by how much
+     each usually bowls. Without a team sheet OTHER stays as it is. */
+  function chances(C, m, t, squad) {
+    var p = pick(m, t), men = p && squad ? squad.filter(function (id, i) { var b = C.players[id]; return squad.indexOf(id) === i && !t.spells[id] && b && (b.wr || b.w); }) : [];
+    if (!men.length) return p;
+    var load = function (id) { return (C.players[id].w || 0) + 0.05; }, sum = men.reduce(function (a, id) { return a + load(id); }, 0);
+    men.forEach(function (id) { p[id] = p.OTHER * load(id) / sum; });
+    delete p.OTHER;
+    return p;
+  }
+
+  /* The rows of the bowling table. Men who can bowl but almost never do are left out,
+     and their chance is kept as one last row so the column still adds up. */
+  function board(C, m, t, squad, form, now) {
+    var p = chances(C, m, t, squad), known = function (id) { return !!(C.players[id] || {}).wr; }, rest = 0, rows = [];
+    if (!p) return null;
+    Object.keys(p).forEach(function (id) {
+      var b = C.players[id] || {};
+      if (id === "OTHER" || (!t.spells[id] && id !== now && !b.cap)) { rest += p[id]; return; }
+      rows.push({ id: id, known: known(id), now: known(id) ? cost(C, t, id, form && form[id]) : 0, chance: p[id] });
+    });
+    rows.sort(function (x, y) { return y.known - x.known || x.now - y.now || y.chance - x.chance; });
+    if (rest > 0) rows.push({ id: "OTHER", known: false, now: 0, chance: rest });
+    return rows;
   }
 
   /* From the page's ball states to the fields above. */
@@ -147,7 +141,7 @@
     });
   }
 
-  var api = { tally: tally, able: able, pick: pick, effect: effect, odds: odds, today: today, worth: worth, price: price, solve: solve, lines: lines, phase: phase };
+  var api = { tally: tally, able: able, pick: pick, effect: effect, odds: odds, today: today, worth: worth, price: price, now: cost, chances: chances, board: board, unused: unused, lines: lines, phase: phase };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Captain = api;
 })(this);

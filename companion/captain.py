@@ -10,6 +10,7 @@ import csv
 import json
 import pickle
 import random
+import zipfile
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
@@ -32,6 +33,36 @@ LAST = {"ipl": "2026-05-31", "bbl": "2027-01-26"}
 def espn():
     with open(ROOT / "leap-results/people.csv", newline="") as f:
         return {r["identifier"]: r["key_cricinfo"] for r in csv.DictReader(f) if r["key_cricinfo"]}
+
+
+def workload(day):
+    """player -> [most overs to plan for, usual overs a match], from his last 15 T20s in the side.
+
+    The most is his second-highest, so one odd game does not count. See judge.md part 7.
+    """
+    games = defaultdict(list)
+    for _, path in ratings.archives():
+        with zipfile.ZipFile(path) as z:
+            for name in z.namelist():
+                if not name.endswith(".json"):
+                    continue
+                m = json.loads(z.read(name))
+                info, used = m["info"], defaultdict(int)
+                when, reg = info["dates"][0], info["registry"]["people"]
+                if info["gender"] != "male" or when >= day:
+                    continue
+                for inn in m["innings"][:2]:
+                    for o in inn.get("overs", []):
+                        if o["deliveries"] and o["over"] < 20:
+                            used[reg[o["deliveries"][0]["bowler"]]] += 1
+                for side in info["players"].values():
+                    for p in side:
+                        games[reg[p]].append((when, used[reg[p]]))
+    out = {}
+    for p, v in games.items():
+        overs = [n for _, n in sorted(v)[-15:]]
+        out[p] = [sorted(overs)[-2] if len(overs) > 1 else overs[0], round(sum(overs) / len(overs), 2)]
+    return out
 
 
 def active(matches, since="2025-01-01"):
@@ -154,6 +185,9 @@ def main():
     balls = ratings.Balls()
     data, players = brain(balls, today, ids)
     data.update(built=today, players={})
+    for p, (most, usual) in workload(today).items():
+        if p in players:
+            players[p].update(cap=most, w=usual)
     cases = []
     for league in ("ipl", "bbl"):
         matches = load(ROOT / f"{league}_json.zip")

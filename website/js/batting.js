@@ -1,8 +1,7 @@
-/* Who comes in next, who should, and what a wicket is worth. choice() mirrors
-   batting_brain.choice_p; the order is judged by playing out the innings. */
+/* Who captains usually send in next, and who suits the moment. choice() mirrors
+   batting_brain.choice_p. */
 (function (root) {
   "use strict";
-  var SIMS = 1500;
   function phase(ball) { return ball < 36 ? 0 : ball < 90 ? 1 : 2; }
   function who(D, id) { return D.players[id] || D.fresh; }
 
@@ -23,60 +22,21 @@
     return out;
   }
 
-  /* The same luck for every candidate, so they differ only by who they are. */
-  var luck = null;
-  function dice() {
-    if (luck) return luck;
-    var seed = 20261222;
-    luck = new Float32Array(SIMS * 240);
-    for (var i = 0; i < luck.length; i++) {
-      seed = (seed + 0x6D2B79F5) | 0;
-      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      luck[i] = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    }
-    return luck;
+  /* Net runs over 10 balls in this phase, a dismissal counting 5.5, against the men
+     captains usually send here. Passed docs/research/judge.md part 6. It says who
+     suits the moment, not who should come in: that failed the same exam. */
+  function suits(D, chance, h) {
+    var net = {}, mean = 0;
+    Object.keys(chance).forEach(function (id) {
+      var p = who(D, id), v = [p.r, p.o].map(function (x, t) { var a = (x[0] + x[1] + x[2]) / 3; return D.now[t][0] * a + D.now[t][1] * (x[h] - a); });
+      net[id] = 10 * (v[0] - 5.5 * v[1]);
+      mean += chance[id] * net[id];
+    });
+    Object.keys(net).forEach(function (id) { net[id] -= mean; });
+    return net;
   }
 
-  /* Expected runs from ball n to the end with this batting order. `mate` has faced
-     some balls already. Only dismissals are random; runs are averages. */
-  function runs(D, league, n, mate, faced, order) {
-    var L = dice(), base = D.base[league], total = 0, men = [mate].concat(order).map(function (id) {
-      var p = who(D, id);
-      return [0, 1, 2].map(function (h) {
-        return D.faced.map(function (_, k) {
-          return [base[0][h] + D.w[0][h] * p.r[h] + D.shape[0][h][k], Math.max(0.005, base[1][h] + D.w[1][h] * p.o[h] + D.shape[1][h][k])];
-        });
-      });
-    }), step = [];
-    for (var f = 0, k = 0; f < 130; f++) { while (k + 1 < D.faced.length && f + 1 >= D.faced[k + 1]) k++; step.push(k); }
-    for (var s = 0; s < SIMS; s++) {
-      var a = 0, b = 1, fa = faced, fb = 0, next = 2;
-      for (var ball = n; ball < 120; ball++) {
-        var u = L[s * 240 + ball * 2], turn = L[s * 240 + ball * 2 + 1] < 0.5, i = turn ? a : b, q = men[i][phase(ball)][step[Math.min(129, turn ? fa : fb)]];
-        total += q[0];
-        if (turn) fa++; else fb++;
-        if (u < q[1]) {
-          if (next >= men.length) break;
-          if (turn) { a = next++; fa = 0; } else { b = next++; fb = 0; }
-        }
-      }
-    }
-    return total / SIMS;
-  }
-
-  /* Each candidate now, the rest in their usual order. Tail-enders are not tried
-     while proper batters remain. */
-  function solve(D, league, n, mate, faced, pool) {
-    var usual = pool.slice().sort(function (a, b) { return who(D, a).pos - who(D, b).pos; });
-    var rows = usual.slice(0, 5).map(function (id) {
-      return { id: id, runs: runs(D, league, n, mate, faced, [id].concat(usual.filter(function (x) { return x !== id; }))) };
-    }).sort(function (a, b) { return b.runs - a.runs; });
-    rows.forEach(function (r) { r.miss = rows[0].runs - r.runs; });
-    return rows;
-  }
-
-  var api = { choice: choice, solve: solve, runs: runs, who: who, phase: phase };
+  var api = { choice: choice, suits: suits, who: who, phase: phase };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Batting = api;
 })(this);

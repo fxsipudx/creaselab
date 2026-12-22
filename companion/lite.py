@@ -1,4 +1,4 @@
-"""Curve v3.1 without third-party packages. website/js/curve.js mirrors this file."""
+"""Curve v3.2 without third-party packages. website/js/curve.js mirrors this file."""
 
 import json
 import math
@@ -86,7 +86,9 @@ def first_win(m, state):
         return max(_raw(m, (1, n, score, w, target)) for w in range(lost + 1))
     if lost >= 10 or n >= 120:
         return _through_chase(m, n, score, lost)
-    return min(_first_innings(m, n, score, w) for w in range(lost + 1))
+    here = min(_first_innings(m, n, score, w) for w in range(lost + 1))
+    # Still batting is never worse than being all out for the same score.
+    return max(here, _through_chase(m, n, score, 10))
 
 
 def projected(m, state):

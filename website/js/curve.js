@@ -37,7 +37,9 @@
     }
     if (!s.innings && (s.lost >= 10 || s.n >= 120)) return throughChase(m, s.n, s.score, s.lost);
     for (w = 0; w <= s.lost; w++) p.push(s.innings ? raw(m, 1, s.n, s.score, w, s.target) : firstInnings(m, s.n, s.score, w));
-    return s.innings ? Math.max.apply(null, p) : Math.min.apply(null, p);
+    if (s.innings) return Math.max.apply(null, p);
+    /* Still batting is never worse than being all out for the same score. */
+    return Math.max(Math.min.apply(null, p), throughChase(m, s.n, s.score, 10));
   }
 
   function projected(m, s) {

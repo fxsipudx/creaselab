@@ -41,6 +41,7 @@ function check(items, names, model, step, given) {
   const full = say(items, names, model);
   for (const s of full.said) {
     assert(!/undefined|NaN|null|Infinity|\u2014/.test(s.text), "bad words: " + s.text);
+    assert(!/would have sent|nobody left would add|would not be my choice|if it were my call|rest of the innings, by my count/i.test(s.text), "unproven batting advice: " + s.text);
     assert(/[.?!]$/.test(s.text) && s.text.length < 260, "bad shape: " + s.text);
   }
   /* Nothing said at a ball may change when the rest of the match is removed. */

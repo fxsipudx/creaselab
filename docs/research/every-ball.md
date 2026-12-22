@@ -85,3 +85,8 @@ model asked about nine likely totals, reaching it fully at the end. The average
 jump falls from 5.1 to 1.6 points and loss is unchanged: -.00003 [-.0004,
 +.0004] against v3, on the same 2,403 matches. One blend was tried. Forecasts
 logged before this carry no version field and are v3.
+
+**v3.2, 22 December 2026.** Losing the last wicket could raise the batting side's chance
+(BBL, 150 after 12 overs: 22.4% nine down, 28.8% all out). A side still batting is now never
+rated below being all out for the same score. None of 121,040 first-innings balls since 2018
+changes, so earlier results stand. `website/test/sense.js` checks it.

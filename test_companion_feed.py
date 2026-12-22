@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from companion import record
-from companion.feed import balls, checkpoint, snapshot
+from companion.feed import balls, checkpoint, clean_end, snapshot
 
 NOW = datetime.now(timezone.utc)
 REAL = json.loads(record.lite.DATA.read_text().removeprefix("var LIVE=").rstrip().rstrip(";"))["bbl"]
@@ -70,6 +70,39 @@ class Feed(unittest.TestCase):
         self.assertEqual(checkpoint(before, rest), "break")
         self.assertIsNone(checkpoint(rest, rest))
 
+    def test_a_wide_after_the_over_is_not_part_of_it(self):
+        def ball(legal, runs, wickets=1, period=1):
+            return dict(period=period, innings=dict(balls=legal, runs=runs, wickets=wickets))
+
+        over = [ball(35, 43), ball(36, 44)]
+        clean, late = snapshot(event(one=at(44, 1, 6))), snapshot(event(one=at(45, 1, 6)))
+        self.assertTrue(clean_end(clean, over))
+        self.assertFalse(clean_end(late, over + [ball(36, 45)]))
+        self.assertFalse(clean_end(late, over))  # the ball list has not caught up
+        self.assertFalse(clean_end(clean, over[:1]))
+        self.assertFalse(clean_end(clean, []))
+        self.assertFalse(clean_end(clean, [ball(35, 43, period=2), ball(36, 44, period=2)]))
+
+    def test_a_score_that_catches_up_is_tried_again(self):
+        # Seen live on 1545506: 6.0 overs showed 95/1, then 100/1 once the four was added.
+        early, right = snapshot(event(one=at(95, 1, 6))), snapshot(event(one=at(100, 1, 6)))
+        over = [dict(period=1, innings=dict(balls=36, runs=100, wickets=1))]
+        self.assertFalse(clean_end(early, over))
+        self.assertEqual(checkpoint(early, right), "first6")
+        self.assertTrue(clean_end(right, over))
+
+    def test_an_unclear_checkpoint_is_not_recorded(self):
+        before = snapshot(event(one=at(43, 1, 5.5)))
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(record.ledger, "issue") as issue:
+            record.step("bbl", "1", before, dict(events=[event(one=at(45, 1, 6))]), b"x", NOW, Path(d), lambda *a: False)
+        issue.assert_not_called()
+
+    def test_losing_the_last_wicket_never_helps(self):
+        for n in range(6, 120, 6):
+            for score in range(n // 2, 2 * n + 20, 7):
+                p = [record.lite.first_win(REAL, (0, n, score, w, None)) for w in range(11)]
+                self.assertEqual(p, sorted(p, reverse=True), (n, score))
+
     def test_whole_match_reaches_the_ledger_once_each(self):
         polls = [
             event(one=at(40, 1, 5.4)), event(one=at(44, 1, 6)), event(one=at(46, 1, 6)),
@@ -88,7 +121,7 @@ class Feed(unittest.TestCase):
         ):
             root, before = Path(d), None
             for e in polls:
-                before = record.step("bbl", "1", before, dict(events=[copy.deepcopy(e)]), b"x", datetime.now(timezone.utc), root)
+                before = record.step("bbl", "1", before, dict(events=[copy.deepcopy(e)]), b"x", datetime.now(timezone.utc), root, lambda *a: True)
             files = {p.stem: json.loads(p.read_text()) for p in (root / "bbl" / "1").glob("*.jsonl")}
             live = {p.stem: json.loads(p.read_text()) for p in (root / "live/bbl/1").glob("*.jsonl")}
         self.assertEqual(set(live), {"first6", "break", "chase6"})

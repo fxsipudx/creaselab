@@ -61,7 +61,7 @@ def model(league, day):
     year = int(day[:4])
     _, mean, sd, fits = next(iter(walk.years(year, year + 1)))
     out = dict(
-        version="curve-v3.1",
+        version="curve-v3.2",
         league=league,
         year=year,
         through=max(m["info"]["dates"][-1] for _, m in matches if m["info"]["dates"][-1] < f"{year}-01-01"),

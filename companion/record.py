@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import ledger
-from companion.feed import SERIES, URL, checkpoint, digest, fetch, snapshot
+from companion.feed import SERIES, URL, ball_list, checkpoint, clean_end, digest, fetch, snapshot
 from companion import lite
 from companion.models import scoreboard_v1
 
@@ -69,7 +69,26 @@ def say(text):
     print(f"{datetime.now(timezone.utc):%H:%M:%S} {text}", flush=True)
 
 
-def step(league, mid, before, body, raw, at, root):
+def confirmed(league, mid, snap, tries=4, wait=3):
+    """Check a six-over score against the ball list, which can be a few seconds behind."""
+    if snap.phase == "break":
+        return True
+    for k in range(tries):
+        try:
+            items = ball_list(league, mid)
+        except (OSError, ValueError) as error:
+            say(f"ball list unavailable: {error}")
+            items = []
+        if clean_end(snap, items):
+            return True
+        if any(i.get("period") == snap.innings and i["innings"]["balls"] >= snap.legal for i in items if i.get("innings")):
+            return False  # the over is in the list and its score is different
+        if k + 1 < tries:
+            time.sleep(wait)
+    return False
+
+
+def step(league, mid, before, body, raw, at, root, confirm=confirmed):
     """Handle one poll. Returns the new snapshot, or None if the match is absent."""
     event = next((e for e in body.get("events", []) if str(e["id"]) == mid), None)
     if event is None:
@@ -81,7 +100,9 @@ def step(league, mid, before, body, raw, at, root):
         ledger.issue(root, league, mid, request(league, snap, "pre", raw, at))
         say("pre-match control saved")
     point = checkpoint(before, snap)
-    if point and not (folder / f"{point}.jsonl").exists():
+    if point and not (folder / f"{point}.jsonl").exists() and not confirm(league, mid, snap):
+        say(f"{point} skipped: {snap.score}/{snap.wickets} is not the score at the end of the over")
+    elif point and not (folder / f"{point}.jsonl").exists():
         path, pin = scoreboard_v1(league, start.year)
         row = ledger.issue(
             root,

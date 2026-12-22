@@ -1,0 +1,24 @@
+# The judge
+
+Scripts behind [docs/research/judge.md](../docs/research/judge.md). Each asks whether things
+went better when captains did what the brain preferred. Run them from the repository root
+with `PYTHONPATH=.` and `OPENBLAS_NUM_THREADS=1`. They read the Cricsheet archives and write
+to `leap-results/fun/`, which is not in git.
+
+| Part | Run, in order |
+| --- | --- |
+| 1, who bowls | `opt1.py`, `judge1.js 2010 ... 2026`, `judge2.py`, `judge3.py` |
+| 2, who bats next, old version | `batj1.py`, `batj2.py`, `batj3.py`, `batj3b.py` |
+| 3 and 4, all 20 overs, saving a bowler | `opt1.py`, `bowl1.py`, `bowl2.js 2010 ... 2026`, `bowl3.py`, `bowl4.py` |
+| 5, four batting ideas | `bat5a.py`, `bat5b.py`, `bat5c.py`, `bat5d.py` (`exam` for 2024-26) |
+| 6, the batting brain | `bat5a.py`, `bat6.py` (`exam` for 2024-26) |
+| 7, the bowling planner | `opt1.py`, `bowl1.py`, `plan1.py`, `plan2.js 2010 ... 2026`, `plan3.py`, `plan4.py`, `plan5.py` |
+
+`plan3.py` has a mistake in its plan-price lines, kept because the write-up mentions it. Use
+`plan4.py` for those. `planner.js` is the overs planner, which failed and is not on the site;
+`node judge/planner-test.js` checks it. `captain-part1.js` is the old site file part 1 used.
+
+Rerun from this folder on 22 December 2026, from saved inputs: parts 2 (scoring only), 3 and
+6 (2015-23) matched. Part 5's `bat5c.py` matched and `bat5d.py` moved by at most 0.05,
+because its trees are not seeded. Part 7 is as corrected in the write-up. Parts 1 and 4,
+`bat5b.py`, the 2024-26 runs and the input builders were not rerun here.
