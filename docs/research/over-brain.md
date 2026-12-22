@@ -33,3 +33,29 @@ A league that fails shows runs only, or nothing.
 remaining overs: four each, nobody twice in a row. It is a sum of these over
 estimates, not proof that a captain should follow it. A captain sees injuries,
 match-ups and conditions that the model does not.
+
+## Result: runs pass in both leagues, wickets only in the BBL
+
+27,846 overs from 803 matches, 2020-26.
+
+| | IPL | BBL |
+| --- | --- | --- |
+| Runs, W minus B | **-.227 [-.294, -.161]** | **-.169 [-.233, -.108]** |
+| Wicket log loss, W minus B | -.0002 [-.0005, +.0002] | **-.0008 [-.0012, -.0004]** |
+| One run said, actual difference | 1.02 [0.86, 1.19] | 0.97 [0.75, 1.20] |
+| Bowler effect on runs, 5th to 95th percentile | -1.2 to +0.3 | -0.7 to +0.4 |
+
+So the page shows runs for both leagues. Wickets are not shown yet, even for the
+BBL, where the effect passed but is small.
+
+**Bowlers out of position**, checked afterwards. In overs 16-20, bowlers with
+under 60 earlier balls there but 300 in all cost -0.06 runs against our number,
+give or take 0.9 (140 overs). Captains choose when to try this, so it does not
+show that anyone can bowl at the death. The page says when its plan is unusual.
+
+**Brave calls** use the next-bowler model in NEXT_OVER.md. For 2022-26, named
+bowlers given 2-5% started the over 3.4% of the time in the IPL and 3.8% in the
+BBL (said 3.7% and 4.0%). The page speaks up below 7% for a bowler already used
+and 5% for a new one, about once a match. The 147 IPL picks under 5% cost 9.12
+runs against 8.78 expected, much like ordinary picks (9.31 against 8.84), so
+brave is not shown to be better or worse.

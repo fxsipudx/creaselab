@@ -38,6 +38,6 @@ jobs:
             test_deployment test_deployment_runs test_deployment_oracle test_announced_bowler test_death_order \
             test_league_bridge test_bowling_repeatability test_bowling_components test_component_bridge test_offseason_bridge \
             test_cricket_mechanics test_forecast_consistency test_continuation_check \
-            test_companion_feed
+            test_companion_feed test_over_brain
       - name: Run website parity checks
-        run: node website/test/parity.js && node website/test/curve-parity.js && node website/test/friend.js
+        run: node website/test/parity.js && node website/test/curve-parity.js && node website/test/friend.js && node website/test/captain.js

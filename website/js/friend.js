@@ -8,14 +8,14 @@
   function many(n, w, p) { return n + " " + (n === 1 ? w : p || w + "s"); }
   function pct(p) { return p < 0.01 ? "under 1%" : p > 0.99 ? "over 99%" : Math.round(100 * p) + "%"; }
   function pts(x) { return many(Math.round(100 * Math.abs(x)), "point"); }
-  function last(name) {
+  function surname(name) {
     var w = String(name).split(" ");
     var two = w.length > 2 && /^(de|du|van|der|le|st|ul)$/i.test(w[w.length - 2]);
     return two ? w.slice(-2).join(" ") : w[w.length - 1];
   }
+  function list(a) { return a.length < 2 ? String(a[0]) : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
   function phase(over) { return over <= 6 ? 0 : over <= 15 ? 1 : 2; }
   var PHASE = ["in the first six overs", "in the middle overs", "at the death"];
-  function sum(t, j) { return t[0][j] + t[1][j] + t[2][j]; }
 
   /* Did the batter control it? null when the description does not make it clear. */
   function control(text, reader) {
@@ -34,6 +34,10 @@
   function talk(d, K, tools) {
     var out = [], S = null, side, quiet = {};
     if (!d.balls || !d.balls.length) return out;
+    var share = {};
+    /* Two Overtons on the field so far? Then they are J Overton and C Overton. */
+    function meet(p) { if (p) { var s = surname(p.name); (share[s] = share[s] || {})[p.name] = 1; } }
+    function last(name) { var s = surname(name); return share[s] && Object.keys(share[s]).length > 1 ? String(name).charAt(0) + " " + s : s; }
     var short = tools.short, model = !!d.model;
     /* Once a match is in the records, its own meetings must not be counted twice. */
     var fresh = !d.day || !K.through[d.league] || d.day > K.through[d.league];
@@ -120,9 +124,55 @@
       else if (m[0] >= 30 && m[1] / m[0] >= 1.75) say(i, "duel", 6, last(a.name) + " enjoys facing " + last(w.name) + ": " + m[1] + " runs off " + m[0] + " balls, and " + (m[2] === 0 ? "never out to him" : m[2] === 1 ? "out to him only once" : "out to him " + m[2] + " times") + ".");
     }
 
+    /* Names for the bowlers used so far, and the state of the innings before ball i. */
+    function room(i) {
+      if (!tools.captain || !tools.captain.data[d.league]) return null;
+      var from = i;
+      while (from > 0 && d.balls[from - 1].innings === d.balls[Math.max(0, i - 1)].innings) from--;
+      var part = d.balls.slice(from, i), names = {};
+      part.forEach(function (x) { if (x.bowler) names[x.bowler.id] = x.bowler.name; });
+      return { t: tools.captain.tally(tools.captain.lines(part)), names: names };
+    }
+
+    function brave(b, i) {
+      var C = tools.captain, r = b.over >= 7 && b.bowler ? room(i) : null;
+      if (!r || r.t.done !== b.over - 1) return;
+      var p = C.pick(C.data[d.league], r.t), id = b.bowler.id, isNew = !(id in r.t.spells), chance = isNew ? p.OTHER : p[id];
+      if (chance === undefined || chance >= (isNew ? 0.05 : 0.07)) return;
+      var n = r.t.done, name = last(b.bowler.name), mine = C.cost(C.data, id, n), best = null;
+      C.able(r.t).forEach(function (q) {
+        var c = C.cost(C.data, q, n);
+        if (q !== id && C.data.cost[q] && (!best || c < best.c)) best = { c: c, name: last(r.names[q]) };
+      });
+      var text = isNew ? "That is brave. " + name + " has not bowled all innings, and he gets over " + b.over + ". I gave any new bowler " + pct(chance) + "."
+        : "That is brave. " + name + " gets over " + b.over + ", and I had it at " + pct(chance) + ".";
+      if (best && C.data.cost[id]) {
+        if (mine - best.c >= 0.8) text += " On runs alone I would have gone to " + best.name + ", who should cost about " + (mine - best.c).toFixed(1) + " fewer.";
+        else if (mine <= best.c) text += " I like it. On runs he is the best they have available.";
+      }
+      S.dare = { over: b.over, id: id };
+      say(i, "brave", 8, text);
+    }
+
+    function myPlan(b, i) {
+      var r = room(i + 1), C = tools.captain;
+      if (!r || r.t.done !== b.over) return;
+      var plan = C.plan(C.data, r.t), mine = {}, order = [];
+      if (plan.overs.some(function (o) { return o.bowler === "OTHER" || !C.data.cost[o.bowler]; })) return;
+      plan.overs.forEach(function (o) { if (!mine[o.bowler]) { mine[o.bowler] = []; order.push(o.bowler); } mine[o.bowler].push(o.over); });
+      var left = Object.keys(r.t.spells).map(function (p) { return [p, 4 - r.t.spells[p].length]; }), all = left.reduce(function (s, x) { return s + x[1]; }, 0), even = 0;
+      for (var n = b.over; n < 20; n++) even += left.reduce(function (s, x) { return s + x[1] * C.cost(C.data, x[0], n); }, 0) / all;
+      if (even - plan.cost < 1.5) return;
+      var odd = plan.overs.filter(function (o) { var k = K.people[o.bowler]; return o.over >= 16 && !(k && k.bowl && k.bowl[2][0] >= 60); })[0];
+      say(i, "plan", 6, "If it were my call: " + order.map(function (p) { return last(r.names[p]) + " " + list(mine[p]); }).join(", ") + ". On runs, that is about " + Math.round(even - plan.cost) + " better than sharing the overs evenly." + (odd ? " I know " + last(r.names[odd.bowler]) + " rarely bowls at the death. That is the gamble in it." : ""));
+    }
+
     function overEnd(b, i, clock) {
       var p = model ? chance(b) : 0, team = short(b.team), other = short(b.innings ? d.first : d.second), done = b.n / 6;
       var move = model ? p - S.start : 0, live = b.lost < 10 && !(b.innings && b.score >= b.target) && b.n < 120;
+      if (S.dare && S.dare.over === b.over && b.bowler && b.bowler.id === S.dare.id) {
+        say(i, "dare", 7, "How the brave call went: " + many(S.overRuns, "run") + (S.overWk ? " and " + many(S.overWk, "wicket") : ", no wicket") + ".");
+      }
       if (!live) return;
       if (S.overWk >= 2 && b.bowler && S.overBy === b.bowler.id) {
         say(i, "turn", 9, "What an over from " + last(b.bowler.name) + ": " + S.overWk + " wickets for " + many(S.overRuns, "run") + "." + (move <= -0.05 ? " " + other + " go up " + pts(move) + " to " + pct(1 - p) + "." : ""));
@@ -144,17 +194,7 @@
         var rate = b.innings ? " They need " + (6 * (b.target - b.score) / (120 - b.n)).toFixed(1) + " an over now." : "";
         say(i, "dry", 4, "No boundary for " + S.dry + " balls." + rate);
       }
-      if (done === 14 || done === 16) {
-        var best = null;
-        Object.keys(S.bowled).forEach(function (id) {
-          var k = K.people[id], left = 4 - Object.keys(S.bowled[id].overs).length, t = k && k.bowl && k.bowl[2];
-          if (left < 1 || !t || t[0] < 120) return;
-          var e = 6 * t[1] / t[0];
-          if (!best || e < best.e) best = { e: e, left: left, name: S.bowled[id].name };
-        });
-        var usual = 6 * K.over[2][1] / K.over[2][0];
-        if (best && best.e <= usual * 0.94 && S.plan !== best.name) { S.plan = best.name; say(i, "plan", 5, last(best.name) + " has " + many(best.left, "over") + " left. He goes for " + best.e.toFixed(1) + " an over at the death. The usual figure is " + usual.toFixed(1) + "."); }
-      }
+      if (done === 14) myPlan(b, i);
       if (b.innings && done === 19) {
         var need = b.target - b.score;
         say(i, "finish", 8, many(need, "run") + " needed off the last over, " + many(10 - b.lost, "wicket") + " left." + (model ? " I make it " + pct(p) + " for " + team + "." : ""));
@@ -167,6 +207,7 @@
         S.before = model ? chance(b.innings ? { innings: 1, p: tools.start(d, b.target) } : { innings: 0, p: d.start }) : 0;
       }
       side = [];
+      [b.striker, b.other, b.bowler].forEach(meet);
       var clock = b.innings * 20 + b.over;
       if (S.over !== b.over) { S.over = b.over; S.start = S.before; S.overRuns = 0; S.overWk = 0; S.overBy = b.bowler && b.bowler.id; }
       S.overRuns += b.runs;
@@ -182,6 +223,7 @@
         var s = (S.bowled[b.bowler.id] = S.bowled[b.bowler.id] || { overs: {}, name: b.bowler.name });
         s.overs[b.over] = 1;
       }
+      if (d.balls[i - 1] && d.balls[i - 1].innings === b.innings && d.balls[i - 1].over !== b.over) brave(b, i);
       duel(b, i, clock);
       newBatter(b, i, clock);
       if (b.out) wicket(b, i, S.before, clock); else { milestone(b, i); luck(b, i, clock); }

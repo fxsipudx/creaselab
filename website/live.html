@@ -72,6 +72,15 @@
           <tbody id="next"></tbody>
         </table>
       </section>
+      <section id="room-part" hidden>
+        <h2 id="room-title">Who should bowl?</h2>
+        <table>
+          <caption>Runs in this over against an average bowler, and how likely captains are to pick him</caption>
+          <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">Runs</th><th scope="col" class="r">Captain picks</th><th scope="col" class="r">Left</th></tr></thead>
+          <tbody id="room"></tbody>
+        </table>
+        <p id="room-plan" class="small muted" style="margin-top:12px"></p>
+      </section>
       <section id="people-part" hidden>
         <h2>In the middle</h2>
         <table>
@@ -98,7 +107,7 @@
         <h2>How far to trust this</h2>
         <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
         <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
-        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. Player records cover T20s since 2024, and head-to-heads go back further.</p>
+        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. In the bowling room, when we said one bowler would cost a run an over more than another, he did, on nearly 28,000 past overs. It does not know about injuries, tiredness or plans, and it cannot say who will take wickets in the IPL. Player records cover T20s since 2024, and head-to-heads go back further.</p>
       </div>
     </section>
   </main>
@@ -120,7 +129,9 @@
   </footer>
   <script src="data/live-data.js"></script>
   <script src="data/friend-data.js"></script>
+  <script src="data/captain-data.js"></script>
   <script src="js/curve.js"></script>
+  <script src="js/captain.js"></script>
   <script src="js/balls.js"></script>
   <script src="js/friend.js"></script>
   <script src="js/engine.js"></script>

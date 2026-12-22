@@ -21,6 +21,7 @@ stopping rule fixed before collecting timestamped predictions.
 
 | Question | Finding |
 | --- | --- |
+| [What happens if this bowler bowls the next over?](docs/research/over-brain.md) | Passes on runs in the IPL and BBL, and is honest about size (slopes 1.02 and .97). Wickets pass in the BBL only. |
 | [Do pitch reports predict the score?](docs/research/pitch-reports.md) | No: -4.0 [-26.5, +16.6] on 454 matches. A named score is a small lead. |
 | [What facts can ball descriptions give?](docs/research/ball-facts.md) | 257,583 balls with control (90% right), shot, line and length. Control helps forecast batter dismissals, not runs. |
 | [Does commentary help across every season?](docs/research/commentary-history.md) | No. +.0006 [-.0006, +.0017] on 612 matches. An apparent gain on runs vanished against a full scorecard baseline. |
