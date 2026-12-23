@@ -13,7 +13,7 @@ from pathlib import Path
 
 import ledger
 from companion.feed import SERIES, URL, ball_list, checkpoint, clean_end, digest, fetch, passed, snapshot, waiting
-from companion import lite
+from companion import lite, warned
 from companion.models import scoreboard_v1
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -131,6 +131,18 @@ def step(league, mid, before, body, raw, at, root, confirm=confirmed):
     return snap
 
 
+def warnings(league, mid, snap, root):
+    """The wicket warnings, kept apart so that a fault here cannot cost a checkpoint."""
+    try:
+        if row := warned.look(root, league, mid, snap):
+            say(f"over {row['over']}: wicket risk {row['word']}")
+        elif (snap.phase in ("break", "done") or snap.innings == 2) and list((root / "live" / league / mid).glob("warn[0-9]*.jsonl")) and not (root / "live" / league / mid / "warn-result.jsonl").exists():
+            if row := warned.settle(root, league, mid, ball_list(league, mid)):
+                say(f"warnings marked: {sum(o['in_time'] for o in row['overs'])} saved in time, {sum(not o['in_time'] for o in row['overs'])} missed")
+    except Exception as error:
+        say(f"warning not saved: {error!r}")
+
+
 def watch(league, mid, root, every=12, hours=7):
     before = None
     seen = ROOT / "feed-observations" / league / f"{mid}.jsonl"
@@ -149,6 +161,7 @@ def watch(league, mid, root, every=12, hours=7):
             say(f"skipped a poll: {error!r}")
             snap = None
         if snap:
+            warnings(league, mid, snap, root)
             if snap != before:
                 with seen.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(dict(at=at.isoformat(), **snap.data())) + "\n")

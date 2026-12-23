@@ -101,11 +101,12 @@ def fit(data, use=None):
     mean, scale = x.mean(0), x.std(0)
     scale[scale < 1e-9] = 1
     m = LogisticRegression(C=0.1, max_iter=5000).fit((x - mean) / scale, y)
-    M = dict(mean=mean, scale=scale, beta=m.coef_[0], base=float(m.intercept_[0]), usual={})
+    M = dict(mean=mean, scale=scale, beta=m.coef_[0], base=float(m.intercept_[0]), usual={}, rate={})
     z, n, lg = M["base"] + (x - mean) / scale @ M["beta"], np.array([r["n"] for r in data]), np.array([r["league"] for r in data])
     gap = np.zeros(len(z))
     for league in LEAGUES:
         M["usual"][league] = [0.0] + [float(z[(lg == league) & (n == o)].mean()) for o in range(1, 19)]
+        M["rate"][league] = [0.0] + [round(float(y[(lg == league) & (n == o)].mean()), 4) for o in range(1, 19)]
         k = lg == league
         gap[k] = z[k] - np.array(M["usual"][league])[n[k]]
     M["low"], M["high"] = map(float, np.percentile(gap, [20, 80]))
@@ -125,7 +126,7 @@ def main():
     data = [r for r in everything() if r["inn"] == 0]
     M, out = fit(data), NAMES.index("out")
     n, v = np.array([r["n"] for r in data]), np.array([r["x"][out] for r in data])
-    page = dict(built=date.today().isoformat(), leagues=list(PASSED), mean=M["mean"].tolist(), scale=M["scale"].tolist(), beta=M["beta"].tolist(), base=M["base"], usual=M["usual"], low=M["low"], high=M["high"],
+    page = dict(built=date.today().isoformat(), leagues=list(PASSED), mean=M["mean"].tolist(), scale=M["scale"].tolist(), beta=M["beta"].tolist(), base=M["base"], usual=M["usual"], rate=M["rate"], low=M["low"], high=M["high"],
                 outs=[0.0] + [float(v[n == o].mean()) for o in range(1, 19)], record=RECORD)
     rng, cases = np.random.default_rng(6), []
     for _ in range(200):

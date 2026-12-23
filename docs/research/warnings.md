@@ -47,6 +47,15 @@ First innings, 2018-26, 592 IPL and 427 Big Bash matches. Percent of overs with 
   [horizon.md](horizon.md) found no gain over the scoreboard there and they were not the thing judged. Not shown.
 - These seasons have been used in many studies. The honest test is the matches still to come.
 
+## The real test, from 23 December 2026
+
+Fixed before the first live warning was saved. `companion/record.py` saves each warning before its over
+starts, with the page's own code, and marks it at the innings break. Saved late or not at all counts as missed.
+**Judged once, when 200 "higher" warnings have been saved in time**, both leagues together: wickets
+after "higher" must beat the usual rate for those overs with a 95% interval above 0, over whole matches.
+If not, the warning comes off the page. About 3 come in a match, so this needs about 70 matches. Until then the tally
+(`python -m companion.warned`) is only for interest. If the model or wording changes, the count starts again.
+
 **Checked.** Removing everything after a random over changed no input (0 of 50 matches). On eight real ESPN ball lists
 the page's inputs equal Python's from Cricsheet at all 144 over ends. The wording's two other
 reasons were checked on their own numbers before use. The page is refitted on every season to date.

@@ -23,7 +23,8 @@ the folder: `python3.11 -m http.server --directory website 8000`.
   `node website/test/warn.js` checks it.
 - `node website/test/sense.js` checks things every cricket fan knows. Add a check
   there whenever the site says something silly.
-- `python -m companion.record bbl MATCH_ID` logs one live match.
+- `python -m companion.record bbl MATCH_ID` logs one live match, with its wicket warnings
+  (needs Node). `python -m companion.warned` shows how the warnings are doing.
 - `node website/test/parity.js` checks the browser engine against the Python.
 - Match counts in the HTML text and tables are written by hand. Update them
   when the data changes.
