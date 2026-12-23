@@ -95,6 +95,11 @@
         </table>
         <p id="room-plan" class="small muted" style="margin-top:12px"></p>
       </section>
+      <section id="bowlto-part" hidden>
+        <h2>Which lengths suit these two against pace?</h2>
+        <div id="bowlto"></div>
+        <p id="bowlto-note" class="small muted" style="margin-top:12px"></p>
+      </section>
       <section id="bench-part" hidden>
         <h2>Who could come on?</h2>
         <p class="small muted">Who captains usually bring on, going by role, who bats first and the order on the team’s own list. In 2026 our first pick was right about half the time. It is not advice: we could not prove who they should pick.</p>
@@ -126,7 +131,7 @@
         <h2>How far to trust this</h2>
         <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
         <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
-        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. Its gaps between bowlers were close to right in 17 IPL seasons, including eight before the ones that set its weights. They are small: one over rarely moves a match by more than a few points. In overs 1 to 6 it speaks only for the IPL, because it did not pass there in the Big Bash. It knows about an Impact Player once ESPN’s notes say who came in and who went off. It does not plan the overs after that, because our plans did not pass their test. It does not know about injuries, tiredness or plans. The wicket warning compares the next over with the same over in other matches, using the score and the two batters. It works in first innings only, and a wicket still falls in just one over in three after it. The next-batter list shows who captains usually send. It also shows who suits this phase of the innings, which held up on seasons it had not learned from. It does not say who they should send, because our advice on that failed its test. Player records cover T20s since 2024, and head-to-heads go back further.</p>
+        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. Its gaps between bowlers were close to right in 17 IPL seasons, including eight before the ones that set its weights. They are small: one over rarely moves a match by more than a few points. In overs 1 to 6 it speaks only for the IPL, because it did not pass there in the Big Bash. It knows about an Impact Player once ESPN’s notes say who came in and who went off. It does not plan the overs after that, because our plans did not pass their test. It does not know about injuries, tiredness or plans. The lengths for fast bowlers are read from ESPN’s ball descriptions, which name the right length only a little over half the time. On seasons they had not learned from they still held up for runs, compared with other batters on the same length. That does not make a slow length the cheapest ball to bowl. They say nothing about wickets, and the same idea for spin did not pass. The wicket warning compares the next over with the same over in other matches, using the score and the two batters. It works in first innings only, and a wicket still falls in just one over in three after it. The next-batter list shows who captains usually send. It also shows who suits this phase of the innings, which held up on seasons it had not learned from. It does not say who they should send, because our advice on that failed its test. Player records cover T20s since 2024, and head-to-heads go back further.</p>
       </div>
     </section>
   </main>
@@ -152,11 +157,13 @@
   <script src="data/batting-data.js"></script>
   <script src="data/bench-data.js"></script>
   <script src="data/warn-data.js"></script>
+  <script src="data/bowlto-data.js"></script>
   <script src="js/curve.js"></script>
   <script src="js/captain.js"></script>
   <script src="js/batting.js"></script>
   <script src="js/impact.js"></script>
   <script src="js/warn.js"></script>
+  <script src="js/bowlto.js"></script>
   <script src="js/balls.js"></script>
   <script src="js/friend.js"></script>
   <script src="js/engine.js"></script>

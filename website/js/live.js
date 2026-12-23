@@ -297,6 +297,29 @@
       : open ? "The Impact Player is still to come, so a new bowler could appear." : "";
   }
 
+  /* The lengths each batter in now scores slowly and quickly from, against pace. */
+  function drawBowlTo(d) {
+    var b = d.balls[d.balls.length - 1], box = $("bowlto"), over = {}, men = {}, field = b.innings ? d.first : d.second;
+    var live = d.state === "in" && d.now === b && b.lost < 10 && b.n < (b.limit || 120) && !(b.innings && b.score >= b.target);
+    var bats = [b.striker, b.other].filter(function (p) { return p && !(b.out && b.gone && b.gone.id === p.id); });
+    (Impact.side((S.sheets || {})[field], (S.swaps || {})[field]) || []).forEach(function (q) { men[q.id] = q; });
+    d.balls.forEach(function (z) { if (z.innings === b.innings && z.bowler) { men[z.bowler.id] = z.bowler; (over[z.bowler.id] = over[z.bowler.id] || {})[z.over] = 1; } });
+    var left = Object.keys(men).filter(function (k) { return Object.keys(over[k] || {}).length < 4; }).map(function (k) { return men[k]; });
+    var rows = live ? BowlTo.read(BOWLTO, bats, left) : [];
+    $("bowlto-part").hidden = !rows.some(function (r) { return r.slow.length || r.strong.length; });
+    box.textContent = "";
+    rows.forEach(function (r) {
+      var p = el("p"), say = [];
+      p.appendChild(el("strong", r.name + ". "));
+      if (r.slow.length) say.push("Slower than most from: " + r.slow.join(", then ") + ".");
+      if (r.strong.length) say.push("Quicker than most from: " + r.strong.join(", then ") + ".");
+      p.appendChild(document.createTextNode(say.join(" ") || (r.known ? "No length stands out." : "Too few balls on record.")));
+      box.appendChild(p);
+      if (r.who.length) box.appendChild(el("p", "Bowls " + r.slow[0] + " most: " + r.who.map(function (w) { return w.name + " (" + pct(w.share) + ")"; }).join(" and ") + ". Usual: " + pct(r.usual) + ".", "small muted"));
+    });
+    $("bowlto-note").textContent = "Compared with other batters on the same length, and for runs only, not wickets. The gap is small: from 2024 to 2026 it was about half a run every six balls, either way.";
+  }
+
   /* Between the innings: nobody has faced a ball of the chase. */
   function rest(d) { return d.now.innings === 1 && !d.now.n && d.now !== d.balls[d.balls.length - 1]; }
 
@@ -387,7 +410,7 @@
   }
 
   function hide() {
-    ["chance-box", "friend-part", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part", "room-part", "bat-part", "warn-part", "bench-part"].forEach(function (k) { $(k).hidden = true; });
+    ["chance-box", "friend-part", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part", "room-part", "bat-part", "warn-part", "bench-part", "bowlto-part"].forEach(function (k) { $(k).hidden = true; });
   }
   function drawNone(league) {
     S.data = null; S.id = null;
@@ -403,7 +426,7 @@
     if (!d.balls.length) return drawPre(d.event);
     $("live-title").textContent = headline(d);
     $("live-sub").textContent = subline(d);
-    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawWarn(d); drawBatting(d); drawRoom(d); drawBench(d); drawPeople(d); drawPast(d);
+    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawWarn(d); drawBatting(d); drawRoom(d); drawBowlTo(d); drawBench(d); drawPeople(d); drawPast(d);
   }
 
   /* ---------- control ---------- */
