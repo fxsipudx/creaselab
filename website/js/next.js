@@ -65,6 +65,15 @@
   function big(p) { return p[3] + p[4] + p[8] + p[9]; }
   function wicket(p) { return p[5] + p[6] + p[7] + p[8] + p[9]; }
 
+  /* In the first six overs, lean the chances towards more or fewer runs by as much as the last 100 matches of this
+     league ran ahead of the brain (judge/six_start.py). Wickets are left out of it. */
+  function lean(tilts, x, p) {
+    if (x.legal_bowled >= 36) return p;
+    var t = tilts[x.league][x.innings][x.legal_bowled < 12 ? 0 : 1], tot = 0;
+    var q = p.map(function (v, i) { v *= Math.exp(t * (i % 5)); tot += v; return v; });
+    return q.map(function (v) { return v / tot; });
+  }
+
   /* What pushes the forecast away from an ordinary moment. That moment is a real one from a past match at the same
      ball, picked so that the brain's answer for it is close to what is usual. The parts go in one at a time, in one
      order and then the reverse, and each gets its average move. "rest" is the gap that is left, so all of it adds up
@@ -76,7 +85,7 @@
     match: ["score", "wickets", "runs_needed", "req_rate", "runs_l6", "wkts_l6", "runs_l12", "wkts_l12", "free_hit"],
     season: ["par"]
   };
-  function pushes(D, U, x, now, usual) {
+  function pushes(D, U, x, now, usual, leant) {
     var row = U.typical[2 * x.league + x.innings][x.legal_bowled], base = Object.assign({}, x), keys = Object.keys(PARTS), out = {};
     keys.forEach(function (k) {
       out[k] = { part: k, big: 0, wicket: 0 };
@@ -91,6 +100,7 @@
         out[k].big += (big(p) - big(was)) / 2; out[k].wicket += (wicket(p) - wicket(was)) / 2; was = p;
       });
     });
+    out.season.big += big(leant) - big(now); out.season.wicket += wicket(leant) - wicket(now); /* the lean is about scoring lately */
     return keys.map(function (k) { return out[k]; }).concat({ part: "rest", big: big(start) - big(usual), wicket: wicket(start) - wicket(usual) });
   }
 
@@ -110,11 +120,11 @@
     if (!d.model || d.why) return null;
     var now = d.now, chase = now.innings, all = d.balls, one = all.filter(function (b) { return !b.innings; }), balls = all.filter(function (b) { return b.innings === chase; });
     if (!Warn.whole(one) || !Warn.whole(balls) || now.n >= 120 || now.lost >= 10 || (!chase && d.closed) || (chase && now.score >= now.target)) return null;
-    var s = state(M, league, d.model.par, balls, chase ? now.target : null), x = s.x, p = Six.predict(D, x), next = Six.ball(D, x), k = 2 * x.league + x.innings, usual = U.chances[k][x.legal_bowled];
+    var s = state(M, league, d.model.par, balls, chase ? now.target : null), x = s.x, p = Six.predict(D, x), six = lean(M.tilt.page, x, p.six), next = Six.ball(D, x), k = 2 * x.league + x.innings, usual = U.chances[k][x.legal_bowled];
     return Object.assign(s, {
-      left: Math.min(6, x.legal_left), six: p.six, over: p.over, ball: seven(next), kinds: next, big: big(p.six), wicket: wicket(p.six),
+      left: Math.min(6, x.legal_left), six: six, over: p.over, ball: seven(next), kinds: next, big: big(six), wicket: wicket(six),
       usual: { six: usual, ball: U.ball[k][x.legal_bowled], big: big(usual), wicket: wicket(usual) },
-      pushes: why === false ? [] : pushes(D, U, x, p.six, usual)
+      pushes: why === false ? [] : pushes(D, U, x, p.six, usual, six)
     });
   }
 
@@ -149,7 +159,7 @@
     return not.length ? "Not known yet: " + not.join(", and ") + "." : "It knows both batters and the bowler.";
   }
 
-  var api = { state: state, phase: phase, read: read, because: because, known: known, after: after, seven: seven, big: big, wicket: wicket, NAMES: NAMES };
+  var api = { state: state, phase: phase, read: read, because: because, known: known, after: after, lean: lean, seven: seven, big: big, wicket: wicket, NAMES: NAMES };
   if (node) module.exports = api;
   else root.Next = api;
 })(this);

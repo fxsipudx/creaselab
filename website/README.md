@@ -25,7 +25,7 @@ the folder: `python3.11 -m http.server --directory website 8000`.
   there whenever the site says something silly.
 - `PYTHONPATH=.:judge python -m companion.six_model` refits the next-six-balls brain on
   `leap-results/next6.pkl` (from `judge/six_table.py`), then `python -m companion.six` its
-  players and usual rates (`... companion.six usual` for the rates alone). `python judge/six_end.py board` made the
+  players and usual rates (add `usual` or `men` for one of them). `python judge/six_end.py board` made the
   frozen scoreboard-only model the live count compares with; it is kept on one computer, not on GitHub. `node website/test/six.js` and `node website/test/next.js` check them.
 - `python -m companion.sixes` shows how the brain's saved forecasts are doing.
 - `python -m companion.record bbl MATCH_ID` logs one live match, with its wicket warnings

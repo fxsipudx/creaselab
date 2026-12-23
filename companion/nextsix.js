@@ -8,4 +8,4 @@ const LIVE = load("data/live-data.js", "LIVE"), SIX = load("data/six-model.js", 
 const q = JSON.parse(fs.readFileSync(0, "utf8")), d = Balls.match(Balls.read(q.items), q.teams, LIVE[q.league], Curve, q.note);
 d.state = "in";
 const r = Next.read(SIX, MEN, USUAL, q.league, d, false), round = (v) => v.map((p) => Number(p.toFixed(5)));
-console.log(JSON.stringify(r && { innings: r.x.innings + 1, legal: r.x.legal_bowled, score: r.x.score, wickets: r.x.wickets, left: r.left, six: round(r.six), over: round(r.over), ball: round(r.ball), usual: r.usual.six, x: r.x }));
+console.log(JSON.stringify(r && { innings: r.x.innings + 1, legal: r.x.legal_bowled, score: r.x.score, wickets: r.x.wickets, left: r.left, six: round(r.six), over: round(r.over), ball: round(r.ball), usual: r.usual.six, tilt: MEN.tilt.board, x: r.x }));

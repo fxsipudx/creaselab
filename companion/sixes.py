@@ -27,16 +27,19 @@ ENOUGH = 100  # matches before the one verdict
 
 
 def scoreboard(rows):
-    """What the scoreboard-only brain says for saved inputs. It is frozen, and its hash was saved with each forecast, so
+    """What the scoreboard-only brain says for saved rows, with its own tilt, saved beside them. It is frozen, and its hash was saved with each forecast, so
     working it out afterwards gives what it would have said then."""
     import sys
 
     sys.path.append(str(ROOT / "judge"))
     import six_end
+    import six_start
 
     model = pickle.loads((ROOT / BOARD).read_bytes())
-    X = np.array([[x.get(c, 0) for c in model["cols"]] for x in rows], float)
-    return [[round(float(v), 5) for v in p] for p in six_end.brain(model, X, "six")]
+    X = np.array([[r["x"].get(c, 0) for c in model["cols"]] for r in rows], float)
+    n = [r["x"]["legal_bowled"] for r in rows]
+    t = [r["tilt"][r["x"]["league"]][r["x"]["innings"]][int(k >= 12)] if k < six_start.OVERS else 0.0 for r, k in zip(rows, n)]
+    return [[round(float(v), 5) for v in p] for p in six_start.tilted(six_end.brain(model, X, "six"), np.array(t))]
 
 
 def page_says(league, teams, note, items):
@@ -131,7 +134,7 @@ def settle(root, league, mid, items):
     said = {}
     for r in map(json.loads, old):
         said.setdefault(tuple(r["after"]), r)  # the first forecast for a ball is the one that counts
-    board = scoreboard([r["x"] for r in said.values()])
+    board = scoreboard(list(said.values()))
     for r, p in zip(said.values(), board):
         r["board"] = p
     marked = []

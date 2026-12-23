@@ -263,6 +263,7 @@ def main():
     with open(ROOT / "leap-results/next6.pkl", "rb") as f:
         T = pickle.load(f)
     model = fit(T)
+    (ROOT / "leap-results/next6-page.pkl").write_bytes(pickle.dumps(model))  # for the tilts in companion/six.py
     USE, COLS = model["use"], model["cols"]
     NAMES = [c for c in COLS if c in set(USE)]
     REAL, YEAR = T["X"][:, [COLS.index(c) for c in NAMES]].astype(np.float64), np.array([int(i[2]) for i in T["ids"]])

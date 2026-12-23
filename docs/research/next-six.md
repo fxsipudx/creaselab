@@ -138,7 +138,8 @@ recipe with the scoreboard only** (block A, fitted once on every season to the e
 tenth most expecting 10 or more, said and happened are within 6 points. The gap to the usual chances is reported beside it and decides nothing. A change to the brain's code or numbers, or to what counts as usual, starts a new count; new player ratings do not.
 
 *These rules were changed on 23 December 2026, before any live forecast had been saved.* The first version compared with the usual chances only, which a scoreboard alone would beat, and stopped at 40 matches, too
-few to see a gain half as large as the exam's.
+few to see a gain half as large as the exam's. The tilt for the first six overs (last section) was added the same
+day, also before any was saved. The scoreboard-only model gets its own tilt, found the same way and saved with each forecast, so the contest is still about who is playing and how set they are. Tilts are inputs, like player ratings.
 
 **One repair after the exam.** Chain asks "under six balls faced?" of an average that should be exactly 6 and could come out as 5.999999999999999, so the answer hung on rounding in the
 last digit and on the computer. `six_chain.py` now puts such averages right. On 8,000 balls drawn from 2024-26 no chance moved by more than .0044, and Chain's log loss moved by -.0002. The page's
@@ -161,3 +162,27 @@ reported on 2024-26, which has been opened already, so that is a check for harm 
 For the rest of the over, C against A -.0026 [-.0029, -.0023], and D did not beat C (-.0009 [-.0029, +.0012]), so **C is used there**.
 Harm check on 2024-26, 314 matches: six balls, D against A -.0038 [-.0062, -.0011]; the over, C against A -.0028 [-.0031, -.0025]. There D was no better than C (+.0012 [-.0014, +.0040]); the choice stands as the rule made it.
 With 1 to 3 needed, A said 4.6% for 10 or more in 2020-23 and it never happened; now it says nought. Everywhere else the forecasts are as examined.
+
+## The start of an innings: rules, written before any candidate was scored
+
+**What was seen.** Before the first ball of an IPL chase since 2025 the brain says 29% for 10 or more in six balls; it happened in 42% of 148. From 2016 to 2023 it happened in 17-24% of chases a season. Teams have changed how they
+start, and a model that weighs all seasons alike is slow to notice. The hole was found by looking, so part of it may be luck.
+
+**The idea.** Learn from the brain's own recent misses. Before each match, take that league's last 100 earlier matches (by date) and find one number, the tilt, that would have made the brain's chances fit them best. The ten
+chances are multiplied by exp(tilt x 0, 1, 2, 3, 4) for the five run boxes, whatever the wickets, and scaled back to one. The tilt is pulled towards nought: a normal prior with spread s, and a match counts as one look for every
+six balls in the stretch. The brain that forecasts season Y is fitted on the seasons before Y, and its misses are taken from its own answers, as they would be on the page, including on matches it was fitted on.
+
+**Only the first six overs.** Candidates: **(P)** one tilt for each league; **(Q)** one for each league and innings; **(R)** as Q, and balls 0-11 apart from balls 12-35. Each with s = 0.1 or 0.2. Six candidates, no others.
+
+**Choice, 2020-23.** Every ball of the first six overs, log loss over the ten boxes, equal weight to each match, whole matches drawn again. The candidate with the lowest loss is used only if its 90% upper endpoint against no tilt is below
+zero. Otherwise nothing changes, and the hole is only written on the page.
+
+**Then 2024-26, once.** The hole was seen in these seasons, so this is not a fresh exam. The tilt goes on the page only if, in each league, the loss is no worse than without it (mean change at or below zero), and if at balls 0-11 of an IPL
+chase, 2025-26, the gap between said and happened for 10 or more gets smaller. The live count is the fresh test.
+
+**Result, the same day.** Development, 487 matches, change in loss against no tilt: P -.00104 and -.00105 (s = 0.1, 0.2), Q -.00099 and -.00098, **R -.00118 [-.00220, -.00018]** and -.00108. **R with s = 0.1 is chosen.**
+2024-26, 314 matches: -.00306 [-.00521, -.00092]; IPL -.00399, BBL -.00119 [-.0040, +.0017]. Both at or below zero. At balls 0-11 of an IPL chase in 2025-26 the brain said 43.7% for 10 or more, with the tilt 45.3%, and 47.2%
+happened. **Both conditions hold, so it goes on the page.**
+
+**What it did not fix.** The very first ball. There, in IPL chases of 2025-26, the brain said 27.5%, with the tilt 28.9%, and it happened in 41.9% of 148. In BBL chases: 18.4%, 21.4% and 34.6% of 78. That was looked at after the choice, and
+no candidate was changed for it. The next-ball chances are not tilted.

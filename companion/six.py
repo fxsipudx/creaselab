@@ -2,6 +2,7 @@
 
     PYTHONPATH=.:judge python -m companion.six         # run companion.six_model first
     PYTHONPATH=.:judge python -m companion.six usual   # only what is usual
+    PYTHONPATH=.:judge python -m companion.six men     # only the players and the lean for the first six overs
 
 The brain passed docs/research/next-six.md and is refitted here on every season. This file
 adds who the players are, what is usual at each point of an innings, and the test cases.
@@ -117,13 +118,18 @@ def write(path, name, value):
 
 
 def main():
-    with open(ROOT / "leap-results/next6.pkl", "rb") as f:
-        write("website/data/six-usual.js", "SIXUSUAL", usual(pickle.load(f)))
+    if "men" not in sys.argv:
+        with open(ROOT / "leap-results/next6.pkl", "rb") as f:
+            write("website/data/six-usual.js", "SIXUSUAL", usual(pickle.load(f)))
     if "usual" in sys.argv:
         return
+    # How far the last 100 matches ran ahead of the brain, and of the scoreboard-only one it is judged against.
+    import six_start
+
+    tilt = {name: six_start.today(pickle.loads((ROOT / f"leap-results/next6-{name}.pkl").read_bytes())) for name in ("page", "board")}
     today, ids, balls, known = date.today().isoformat(), espn(), ratings.Balls(), ratings.styles()
     plain, style = ratings.fit(balls, today), ratings.fit(balls, today, style=ratings.style_arrays(balls, known))
-    write("website/data/six-men.js", "SIXMEN", dict(built=today, **men(plain, style, known, ids, recent())))
+    write("website/data/six-men.js", "SIXMEN", dict(built=today, tilt=tilt, **men(plain, style, known, ids, recent())))
 
 
 if __name__ == "__main__":

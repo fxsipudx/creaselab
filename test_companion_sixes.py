@@ -85,11 +85,14 @@ class Sixes(unittest.TestCase):
 
     @unittest.skipUnless((sixes.ROOT / sixes.BOARD).exists(), "the frozen model is kept off GitHub")
     def test_the_scoreboard_model_reads_only_the_scoreboard(self):
-        x = self.look(at(48, innings(50)), innings(50)[:48])["x"]
-        a, b, c = sixes.scoreboard([x, dict(x, str_bat_runs=2.0, bowl_out=0.1, str_faced=60), dict(x, wickets=6)])
+        row = self.look(at(48, innings(50)), innings(50)[:48])
+        a, b, c = sixes.scoreboard([dict(row, x=dict(row["x"], **k)) for k in ({}, dict(str_bat_runs=2.0, bowl_out=0.1, str_faced=60), dict(wickets=6))])
         self.assertAlmostEqual(sum(a), 1, places=3)
         self.assertEqual(a, b)
         self.assertNotEqual(a, c)
+        early = dict(row, x=dict(row["x"], legal_bowled=6, legal_left=114, over_balls=0))
+        big = lambda t: sum(sixes.scoreboard([dict(early, tilt=[[[t, 0], [0, 0]]] * 2)])[0][b] for b in (3, 4, 8, 9))
+        self.assertTrue(big(-0.2) < big(0) < big(0.2))
 
     def test_the_chase_starts_at_the_break(self):
         items = innings(120)

@@ -52,6 +52,10 @@ for (const q of [r, N.read(D, M, U, "bbl", match(long.slice(0, 7))), N.read(D, M
 U.typical.forEach((t, k) => t.forEach((row, n) => { const c = (x) => row[U.cols.indexOf(x)]; assert.deepEqual([c("league"), c("innings"), c("legal_bowled"), c("over_balls"), c("legal_left")], [k >> 1, k & 1, n, n % 6, 120 - n]); }));
 /* What has not happened lately is rare, not impossible: only the first ball and the last few have true noughts. */
 U.chances.forEach((t) => t.slice(1, 114).forEach((p) => assert(p.every((v) => v > 0))));
+/* The lean for the first six overs: nought changes nothing, more means more runs, and it stops at over seven. */
+const tilts = (t) => [[[t, 0], [0, 0]], [[t, 0], [0, 0]]], early = Object.assign({}, r.x, { legal_bowled: 6 }), flat10 = N.lean(tilts(0), early, r.six);
+flat10.forEach((v, i) => close(v, r.six[i])); assert(N.big(N.lean(tilts(0.2), early, r.six)) > N.big(r.six) && N.big(N.lean(tilts(-0.2), early, r.six)) < N.big(r.six));
+assert.equal(N.lean(tilts(0.2), Object.assign({}, early, { legal_bowled: 36 }), r.six), r.six);
 /* A chase stops at its target. */
 for (const need of [1, 2, 3]) { const p = Six.predict(D, Object.assign({}, r.x, { innings: 1, runs_needed: need, req_rate: 6 * need / 12, legal_bowled: 108, over_balls: 0, legal_left: 12, over_begun: 0 })); assert(N.big(p.six) < 1e-4 && N.big(p.over) < 1e-4, "need " + need + " and it says " + N.big(p.six)); }
 /* The win chance after each ball is averaged over every way it can happen. */
