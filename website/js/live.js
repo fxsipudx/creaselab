@@ -324,13 +324,13 @@
 
   /* The next over against the same over in other matches. First innings only. */
   function drawWarn(d) {
-    var w = d.model && d.state === "in" && !d.now.innings && !d.closed ? Warn.read(WARN, BATTING, S.league, d, Impact.side((S.sheets || {})[d.first], (S.swaps || {})[d.first])) : null;
+    var line = null;
+    d.event.competitions[0].competitors.forEach(function (c) { (c.linescores || []).forEach(function (l) { if (l.isBatting && l.period === 1) line = l; }); });
+    var w = d.model && d.state === "in" && !d.now.innings && !d.closed && line && !Warn.late(line, d.now) ? Warn.read(WARN, BATTING, S.league, d, Impact.side((S.sheets || {})[d.first], (S.swaps || {})[d.first])) : null;
     $("warn-part").hidden = !w;
     if (!w) return;
-    var past = WARN.record[S.league][w.word === "higher" ? "high" : "low"];
-    $("warn-title").textContent = "Is a wicket coming in over " + w.over + "?";
-    $("warn-word").textContent = w.word === "usual" ? "The risk is about usual for this over." : "The risk is " + w.word + " than usual for this over" + "." + (w.why ? " " + w.why : "");
-    $("warn-note").textContent = w.word === "usual" ? "" : "After this warning in past matches, a wicket fell in " + past[0] + " overs in 100. The usual is " + past[1] + ".";
+    var t = Warn.text(WARN, S.league, w);
+    $("warn-title").textContent = t.title; $("warn-word").textContent = t.word; $("warn-note").textContent = t.note;
   }
 
   /* Who is still to come and who captains would send. And who suits this phase.
@@ -387,7 +387,7 @@
   }
 
   function hide() {
-    ["chance-box", "friend-part", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part", "room-part", "bat-part"].forEach(function (k) { $(k).hidden = true; });
+    ["chance-box", "friend-part", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part", "room-part", "bat-part", "warn-part", "bench-part"].forEach(function (k) { $(k).hidden = true; });
   }
   function drawNone(league) {
     S.data = null; S.id = null;

@@ -6,6 +6,7 @@ A checkpoint the feed did not show cleanly is never filled in later. It goes in 
 """
 
 import argparse
+import http.client
 import json
 import time
 from datetime import datetime, timezone
@@ -17,6 +18,8 @@ from companion import lite, warned
 from companion.models import scoreboard_v1
 
 ROOT = Path(__file__).resolve().parent.parent
+# A reply cut off half-way is an HTTPException, which is neither of the other two.
+OFFLINE = (OSError, ValueError, http.client.HTTPException)
 
 
 def request(league, snap, point, raw, at):
@@ -75,7 +78,7 @@ def confirmed(league, mid, snap, tries=4, wait=3):
         try:
             if clean_end(snap, ball_list(league, mid)):
                 return True
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (*OFFLINE, KeyError, TypeError) as error:
             say(f"ball list unavailable: {error!r}")
         if k + 1 < tries:
             time.sleep(wait)
@@ -132,11 +135,12 @@ def step(league, mid, before, body, raw, at, root, confirm=confirmed):
 
 
 def warnings(league, mid, snap, root):
-    """The wicket warnings, kept apart so that a fault here cannot cost a checkpoint."""
+    """The wicket warnings, kept apart: a fault here cannot cost a checkpoint, nor the reverse."""
     try:
+        path = root / "live" / league / mid / "warn-result.jsonl"
         if row := warned.look(root, league, mid, snap):
             say(f"over {row['over']}: wicket risk {row['word']}")
-        elif (snap.phase in ("break", "done") or snap.innings == 2) and list((root / "live" / league / mid).glob("warn[0-9]*.jsonl")) and not (root / "live" / league / mid / "warn-result.jsonl").exists():
+        elif (snap.phase in ("break", "done") or snap.innings == 2) and not path.exists():
             if row := warned.settle(root, league, mid, ball_list(league, mid)):
                 say(f"warnings marked: {sum(o['in_time'] for o in row['overs'])} saved in time, {sum(not o['in_time'] for o in row['overs'])} missed")
     except Exception as error:
@@ -144,27 +148,36 @@ def warnings(league, mid, snap, root):
 
 
 def watch(league, mid, root, every=12, hours=7):
-    before = None
+    before = shown = None
     seen = ROOT / "feed-observations" / league / f"{mid}.jsonl"
     seen.parent.mkdir(parents=True, exist_ok=True)
     stop = time.monotonic() + hours * 3600
     while time.monotonic() < stop:
         try:
             body, raw, at = fetch(league)
-        except (OSError, ValueError) as error:
+        except OFFLINE as error:
             say(f"feed unavailable: {error}")
             time.sleep(every)
             continue
         try:
-            snap = step(league, mid, before, body, raw, at, root)
+            step(league, mid, before, body, raw, at, root)
+            stepped = True
+        except (KeyError, TypeError, ValueError, LookupError) as error:
+            say(f"no checkpoint from this poll: {error!r}")
+            stepped = False
+        try:
+            event = next((e for e in body.get("events", []) if str(e["id"]) == mid), None)
+            snap = event and snapshot(event)
         except (KeyError, TypeError, ValueError, LookupError) as error:
             say(f"skipped a poll: {error!r}")
             snap = None
         if snap:
             warnings(league, mid, snap, root)
-            if snap != before:
+            if snap != shown:
                 with seen.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(dict(at=at.isoformat(), **snap.data())) + "\n")
+            shown = snap
+        if snap and stepped:  # after a fault the next poll tries the same checkpoint again
             before = snap
             if snap.phase == "done":
                 say(f"finished: {snap.note}")
