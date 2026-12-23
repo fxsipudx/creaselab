@@ -14,6 +14,7 @@ import numpy as np
 import six_chain
 import six_direct
 import six_end
+import six_runout
 from companion.six import ROOT
 
 DEAD = slice(89, 116)  # chain features of block D: always zero under the mask
@@ -26,7 +27,7 @@ def fit(T):
     X, Y, ids, cols = T["X"], T["Y"], T["ids"], T["cols"]
     print("rows", len(X), "columns", len(cols), flush=True)
     model = dict(use=use, cols=list(cols))
-    model["chain"] = six_chain.fit(X, Y, ids, cols, use)
+    model["chain"] = six_chain.run_outs(six_chain.fit(X, Y, ids, cols, use), six_runout.count(9999))
     print("chain fitted", flush=True)
     for target in ("six", "over"):
         model[target] = six_direct.fit(X, Y, ids, cols, use, target=target)
@@ -85,12 +86,12 @@ def chain_js(c):
     keep = np.r_[0:DEAD.start, DEAD.stop:six_chain.NFEAT]
     V = c["V"]
     rows = []
-    for g, share, t, legal, wide, nb, wk, bat, ran in V:
-        rows.append((int(g), t, legal, wide, nb, wk, bat, ran, share))
+    for g, share, t, legal, wide, nb, wk, bat, ran, partner, stays in V:
+        rows.append((int(g), t, legal, wide, nb, wk, bat, ran, share, partner, stays))
     assert all(r[1] >= 1 for r in rows if not r[2]), "an illegal ball always scores"
     # share and mean batter runs are ratios of small integers: kept at full precision
     Vjs = arr(arr([str(r[0]), str(int(r[1])), str(int(r[2])), str(int(r[3])), str(int(r[4])), str(int(r[5])),
-                   short(r[6], None), str(int(r[7])), short(r[8], None)]) for r in rows)
+                   short(r[6], None), str(int(r[7])), short(r[8], None), str(int(r[9])), str(int(r[10]))]) for r in rows)
     C = six_chain
     avg = c["avg"]
     phase = arr(nums(avg[p, [C.BR, C.BO, C.BRM, C.BOM, C.NAVG]], None) for p in range(3))

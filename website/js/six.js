@@ -169,7 +169,7 @@
             }
             var s = (cfg >> 2) & 1;
             for (j = 0; j < nv; j++) {
-              /* V: group, runs, legal, wide, no-ball, wicket, batter runs, runs run, share of the group */
+              /* V: group, runs, legal, wide, no-ball, wicket, batter runs, runs run, share of the group, partner out, man left faces */
               var e = V[j], pm = m * p[e[0]] * e[8];
               if (pm <= 0) continue;
               var t = e[1], legal = e[2], wk = e[5], bat = e[6];
@@ -180,7 +180,8 @@
               if ((legal === 1 && k2 === hover) || (done && k2 < hover)) { over[slot] += pm; over[10 + r2] += pm; }
               if (done) { six[slot] += pm; six[10 + r2] += pm; continue; }
               var cfg2 = cfg & 7;
-              if (wk) cfg2 |= 1 << s; /* new batter takes the striker's place */
+              var gone = e[9] ? 1 - s : s; /* a run out can be either man, and either can face next */
+              if (wk) cfg2 = (cfg2 | 1 << gone) & 3 | (e[10] ? 1 - gone : gone) << 2;
               else if (e[7] % 2 === 1) cfg2 ^= 4;
               if (overEnd) cfg2 ^= 4;
               if (e[4] > 0 || (e[3] > 0 && fh)) cfg2 |= 8;
@@ -188,7 +189,7 @@
               if (e[3] === 0) n[s] += 1;
               n[2 + s] += bat;
               n[4] += legal;
-              if (wk) { n[s] = 0; n[2 + s] = 0; n[4] = 0; }
+              if (wk) { n[gone] = 0; n[2 + gone] = 0; n[4] = 0; }
               var to = ((k2 * RCAP + r2) * 4 + nw2) * 16 + cfg2;
               mass[to] += pm;
               for (i = 0; i < NACC; i++) acc[to * NACC + i] += pm * n[i];

@@ -254,6 +254,14 @@ def group_probs(v, f, W, fhm, fh, p):
 
 
 @njit(cache=False)
+def after_wicket(cfg, s, V, j):
+    """The man at one place goes and a new one takes it. Who faces next depends on whether they crossed."""
+    gone = s if V[j, 9] == 0 else 1 - s
+    faces = gone if V[j, 10] == 0 else 1 - gone
+    return (cfg | (1 << gone)) & ~4 | (faces << 2)
+
+
+@njit(cache=False)
 def step(a, n, V, j, s, wk, over_end):
     """Accumulators after variant j, striker at place s (n = new array)."""
     t, wide, bat = V[j, 2], V[j, 4], V[j, 7]
@@ -274,7 +282,8 @@ def step(a, n, V, j, s, wk, over_end):
     n[ALW] = wk
     n[AOVR] += t
     if wk:
-        n[s] = 0; n[2 + s] = 0; n[4 + s] = 0; n[ASINCE] = 0
+        g = s if V[j, 9] == 0 else 1 - s
+        n[g] = 0; n[2 + g] = 0; n[4 + g] = 0; n[ASINCE] = 0
     if over_end:
         n[AOVR] = 0
 
@@ -353,7 +362,7 @@ def chain_one(x, W, V, fhm, avg, new, use, target, out, ov):
                             continue
                         cfg2 = cfg & 7
                         if wk:
-                            cfg2 |= 1 << s           # new batter takes the striker's place
+                            cfg2 = after_wicket(cfg2, s, V, j)
                         elif int(V[j, 8]) % 2 == 1:
                             cfg2 ^= 4
                         if over_end:
@@ -451,7 +460,7 @@ def simulate(x, W, V, fhm, avg, new, use, target, draws, seed):
                 a[i] = na[i]
             if wk:
                 nw = min(nw + 1, 3)
-                cfg |= 1 << s
+                cfg = after_wicket(cfg, s, V, j)
             elif int(V[j, 8]) % 2 == 1:
                 cfg ^= 4
             if over_end:
@@ -497,9 +506,24 @@ def fit(X, Y, ids, cols, use, lam=LAM, ycols=YCOLS):
     return dict(W=W, V=variants(Y, ycols), fhm=fhm, avg=avg, new=new, mask=mask)
 
 
+def run_outs(model, seen):
+    """The model with each way a wicket falls split by who is out and who faces next. `seen` counts them: (runs, legal, wide, no-ball) ->
+    {(partner out, survivor faces): n}, from judge/six_runout.py. Rules: "Run-outs" in docs/research/next-six.md."""
+    rows = []
+    for v in model["V"]:
+        ways = seen.get(tuple(int(x) for x in v[2:6])) if v[6] else None
+        ways = ways or {(0, 0): 1}
+        for (partner, stays), n in sorted(ways.items()):
+            rows.append([v[0], v[1] * n / sum(ways.values()), *v[2:9], partner, stays])
+    return dict(model, V=np.array(rows, float))
+
+
 def _both(model, X, cols, target=0):
+    V = model["V"]
+    if V.shape[1] == 9:               # not split: the striker is out and the new man faces
+        V = np.hstack([V, np.zeros((len(V), 2))])
     numba.set_num_threads(2)          # two threads; each row is independent, so the result does not change
-    return chain_all(_ordered(X, cols), model["W"], model["V"], model["fhm"], model["avg"], model["new"], model["mask"], target)
+    return chain_all(_ordered(X, cols), model["W"], V, model["fhm"], model["avg"], model["new"], model["mask"], target)
 
 
 def _run(model, X, cols, target):

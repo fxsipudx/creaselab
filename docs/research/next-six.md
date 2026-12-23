@@ -186,3 +186,17 @@ happened. **Both conditions hold, so it goes on the page.**
 
 **What it did not fix.** The very first ball. There, in IPL chases of 2025-26, the brain said 27.5%, with the tilt 28.9%, and it happened in 41.9% of 148. In BBL chases: 18.4%, 21.4% and 34.6% of 78. That was looked at after the choice, and
 no candidate was changed for it. The next-ball chances are not tilted.
+
+## Run-outs: rules, written before scoring
+
+**What was wrong.** When Chain imagines a wicket in the balls ahead, the man facing is always the one out and the new man always faces. Counted on matches to 2023: with no run taken that is true of nearly every wicket, but when a run
+was taken the partner was the one out 40% of the time, and after any run-out the man left in often faces. A run off the bat or a partner run out is only about 3% of wickets, so the gain can only be small.
+
+**The change.** No new model and no tuning. Each way a wicket can fall is split by who is out and who faces next, in the shares counted in the seasons before (IPL from 2016, BBL from 2018). Only run-outs are split. For all other wickets the
+striker is out and the new man faces, which has been the law since 2022.
+
+**Used if it does no harm,** since it is how cricket works: on 2020-23, all balls, six-ball log loss of the page's average, equal weight to each match, the 90% upper endpoint against the old way is below +.0002. Then the same on 2024-26,
+each league apart. If either fails, the old way stays.
+
+**Result, the same day: no harm, and next to no gain.** 2020-23: -.000003 [-.000010, +.000005], 487 matches. 2024-26: IPL -.000024 [-.000038, -.000010], BBL -.000016 [-.000030, -.000001]. The middle ball moves by .0001 and the
+largest single move of any chance was .0044. It is used because it is right, not because it helps. `judge/six_runout.py` counts and scores; the sums agree with plain simulation.
