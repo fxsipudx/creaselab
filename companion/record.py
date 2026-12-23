@@ -14,7 +14,7 @@ from pathlib import Path
 
 import ledger
 from companion.feed import SERIES, URL, ball_list, checkpoint, clean_end, digest, fetch, passed, snapshot, waiting
-from companion import lite, warned
+from companion import lite, sixes, warned
 from companion.models import scoreboard_v1
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -147,6 +147,19 @@ def warnings(league, mid, snap, root):
         say(f"warning not saved: {error!r}")
 
 
+def forecasts(league, mid, snap, root):
+    """The next-six-balls brain, after every ball. Kept apart from the rest for the same reason."""
+    try:
+        if snap.phase in ("live", "break"):
+            if (row := sixes.look(root, league, mid, snap, ball_list(league, mid))) and row["left"] == 6 and row["legal"] % 6 == 0:
+                say(f"next six balls from {row['score']}/{row['wickets']}: 10 or more {sum(row['six'][k] for k in (3, 4, 8, 9)):.0%}, wicket {sum(row['six'][5:]):.0%}")
+        elif snap.phase == "done" and not (root / "live" / league / mid / "six-result.jsonl").exists():
+            if row := sixes.settle(root, league, mid, ball_list(league, mid)):
+                say(f"forecasts left out: {row['left_out']}" if row.get("left_out") else f"forecasts marked: {sum(f['in_time'] for f in row['forecasts'])} of {row['balls']} balls saved in time")
+    except Exception as error:
+        say(f"forecast not saved: {error!r}")
+
+
 def watch(league, mid, root, every=12, hours=7):
     before = shown = None
     seen = ROOT / "feed-observations" / league / f"{mid}.jsonl"
@@ -173,6 +186,7 @@ def watch(league, mid, root, every=12, hours=7):
             snap = None
         if snap:
             warnings(league, mid, snap, root)
+            forecasts(league, mid, snap, root)
             if snap != shown:
                 with seen.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(dict(at=at.isoformat(), **snap.data())) + "\n")

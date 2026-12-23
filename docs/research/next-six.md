@@ -109,3 +109,55 @@ over, 10 or more in IPL 2024 (49.7%, 55.8%). A fast change in scoring can put it
 **What a pass means.** Knowing the crease and the players says more about the next few balls than the score does. The gain is small, since most of six
 balls is chance, and the top tenth owes much to the clock (late overs). It says nothing on who wins or what a captain should do. The live
 page must give the same numbers as this code before it shows any, and its forecasts are to be saved before the balls.
+
+## The very next ball: rules, written before scoring
+
+The live page wants to say how likely a dot, a one, a four, a six or a wicket is on the next ball. Chain works these out as its first step, but
+the exam above did not judge them. Seven outcomes: dot, one, two or three, four or five, six, wicket, wide or no-ball. Chain alone, blocks A+B+C, each season
+2024-26 fitted on the years before it. **Shown only if, in each league:** (1) log loss beats the same model with block A only, 95% upper endpoint below
+zero, whole matches drawn again; (2) for each outcome, said and happened agree within 1.5 points over all balls, and within 3 points in the
+tenth of balls where it is thought most likely. An outcome that fails (2) is not shown. These seasons have been opened, so this is a weaker test than a fresh one.
+
+**Result, the same day: pass.** `judge/six_ball.py`, run once. Log loss against block A: IPL -.0094 [-.0108, -.0079], 210 matches; BBL -.0117 [-.0135, -.0099],
+104. All seven outcomes pass in both leagues. The furthest out: a one in the BBL, said 38.9%, happened 37.6%; a six in the IPL's likeliest tenth, 16.2% and 14.3%. In the likeliest tenth for a wicket,
+said and happened were 10.4% and 10.1% in the IPL, 11.5% and 10.6% in the BBL.
+
+## Live, from 2026-27: rules, written before any forecast was saved
+
+The page's brain is the exam's recipe refitted on every season. Player ratings are as of the day of the export, not 1 January, so they are fresher than in the exam. The page's
+reading of ESPN's ball list was compared with this table on 12 matches of 2026: 2,827 rows, equal in all but two (a man retired hurt, and who faced after a
+four-wide) up to rounding.
+
+`companion/sixes.py`, run by the recorder, saves the page's own forecast after every ball it sees, from the page's own code, with the time and hashes of the brain and of the scoreboard-only model.
+Each line also carries the hash of the line before it, and the match is left out if that chain is broken. The first forecast for a ball stands; an older list served again adds nothing. Afterwards each is marked
+with what the balls brought. **It counts only if saved before ESPN's time for the next ball.** The rest are counted as missed, never filled in. A match shortened or with a revised target is left out, by the
+ball limit and by target = first innings + 1.
+
+**One verdict, at the first 100 marked matches with any forecast in time, both leagues together.** Six balls, ten boxes, each match equal weight, whole matches drawn again. Pass: log loss beats **the same
+recipe with the scoreboard only** (block A, fitted once on every season to the end of 2026, frozen: `judge/six_end.py board`), 95% upper endpoint below zero; and in the tenth of forecasts most worried about a wicket, and the
+tenth most expecting 10 or more, said and happened are within 6 points. The gap to the usual chances is reported beside it and decides nothing. A change to the brain's code or numbers, or to what counts as usual, starts a new count; new player ratings do not.
+
+*These rules were changed on 23 December 2026, before any live forecast had been saved.* The first version compared with the usual chances only, which a scoreboard alone would beat, and stopped at 40 matches, too
+few to see a gain half as large as the exam's.
+
+**One repair after the exam.** Chain asks "under six balls faced?" of an average that should be exactly 6 and could come out as 5.999999999999999, so the answer hung on rounding in the
+last digit and on the computer. `six_chain.py` now puts such averages right. On 8,000 balls drawn from 2024-26 no chance moved by more than .0044, and Chain's log loss moved by -.0002. The page's
+copy (`website/js/six.js`) gives Python's answers within .00001 on 300 hard cases.
+
+**Seen while building the page:** scoring at the start of an innings has jumped. In a draw of IPL chases since 2025, before the first ball the refitted brain said 29% for 10 or more in six balls and it happened
+in 42% of 148. It is too low there. Not fixed here: a fix is a new model and needs its own rules.
+
+## A chase that is nearly won: rules, written before scoring
+
+A review found that with 2 needed off 12 the brain gave 5% to ten or more runs. Chain stops at the target. Direct does not, and the plain average lets its impossible runs back in. The exam's overall
+score hid this. Four candidates: **(A)** the average as examined; **(B)** Chain alone; **(C)** the average, with Direct's boxes set to nought wherever Chain gives less than one in a
+million, then scaled back to one; **(D)** C, and Chain alone when 6 or fewer are needed. Only this list, no tuning.
+
+Development, 2020-23, each season fitted on those before. Scored only on balls where the four can differ: chases needing 22 or fewer, and the last three legal balls of an innings. Log loss over the ten boxes, equal
+weight to each match, 90% ranges. C replaces A if its upper endpoint against A is below zero. B or D replaces C only if it beats C in the same way. The chosen one is then
+reported on 2024-26, which has been opened already, so that is a check for harm and not a new exam. The exam result above stands as it was.
+
+**Result, the same day.** 2020-23, 486 matches with such balls, six balls: C against A -.0043 [-.0047, -.0039]; D against C -.0030 [-.0052, -.0007]; B against C -.0011 [-.0087, +.0071]. **D is used for the six balls.**
+For the rest of the over, C against A -.0026 [-.0029, -.0023], and D did not beat C (-.0009 [-.0029, +.0012]), so **C is used there**.
+Harm check on 2024-26, 314 matches: six balls, D against A -.0038 [-.0062, -.0011]; the over, C against A -.0028 [-.0031, -.0025]. There D was no better than C (+.0012 [-.0014, +.0040]); the choice stands as the rule made it.
+With 1 to 3 needed, A said 4.6% for 10 or more in 2020-23 and it never happened; now it says nought. Everywhere else the forecasts are as examined.

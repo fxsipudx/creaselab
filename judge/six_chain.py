@@ -318,6 +318,9 @@ def chain_one(x, W, V, fhm, avg, new, use, target, out, ov):
                         continue
                     for i in range(NACC):
                         a[i] = acc[k, r, nw, cfg, i] / m
+                        near = np.round(a[i])     # added after the exam: a mean of 6 can come out as 5.999999999999999
+                        if abs(a[i] - near) < 1e-9:
+                            a[i] = near
                     virtual(x, v, k, r, nw, cfg, a, k > 0 or r > 0, avg, new, use)
                     fh = (cfg >> 3) & 1
                     group_probs(v, f, W, fhm, fh, p)

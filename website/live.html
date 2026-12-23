@@ -26,7 +26,7 @@
         <a href="chennai-2018.html">Chennai 2018</a>
         <a href="evidence.html">Evidence</a>
       </nav>
-      <a class="btn btn-main" href="https://github.com/fxsipudx/creaselab">Get the code</a>
+      <a class="btn btn-quiet" href="https://github.com/fxsipudx/creaselab">Get the code</a>
     </div>
   </header>
   <main id="main">
@@ -37,101 +37,166 @@
           <div><label for="match">Match</label><select id="match"><option>Loading</option></select></div>
           <p id="status" class="muted num">Looking for matches</p>
         </form>
-        <h1 id="live-title" class="num" aria-live="polite">Finding the match</h1>
-        <p id="live-sub" class="live-sub num"></p>
-        <div id="chance-box" class="duel num" hidden>
-          <p><span id="first-name"></span><b id="first-chance"></b></p>
-          <p class="r"><span id="second-name"></span><b id="second-chance"></b></p>
-          <div class="live-split" aria-hidden="true"><i id="live-bar"></i></div>
+        <div class="live-board">
+          <div>
+            <h1 id="live-title" class="num" aria-live="polite">Finding the match</h1>
+            <p id="live-sub" class="live-sub num"></p>
+          </div>
+          <div id="chance-box" class="duel num" hidden>
+            <p><span id="first-name"></span><b id="first-chance"></b></p>
+            <p class="r"><span id="second-name"></span><b id="second-chance"></b></p>
+            <div class="live-split" aria-hidden="true"><i id="live-bar"></i></div>
+          </div>
+          <p id="no-model" class="live-sub" hidden></p>
         </div>
-        <p id="no-model" class="live-sub" hidden></p>
+        <div id="over-part" class="over-strip num" hidden>
+          <h2 id="over-title">This over</h2>
+          <ol id="over-balls"></ol>
+          <p id="last-ball"></p>
+        </div>
       </div>
     </section>
     <noscript><p class="wrap" style="padding-block:48px">The live screen needs JavaScript to read the score.</p></noscript>
-    <section class="friend-part" id="friend-part" hidden>
-      <div class="wrap friend-wrap">
-        <h2>What I’m seeing</h2>
-        <div>
+    <section class="now" id="now-part" hidden>
+      <div class="wrap now-grid">
+        <div class="now-six">
+          <h2 id="six-title">The next six balls</h2>
+          <p class="wait small">Waiting for ESPN’s latest ball. This is from before it.</p>
+          <div id="six-body" class="num">
+            <div id="six-bars" class="boxes"></div>
+            <p class="small muted">Runs, and how likely each is. The mark is what is usual at this point of an innings. <span id="six-known"></span></p>
+            <dl class="calls-two">
+              <div><dt>10 runs or more</dt><dd id="big"></dd><dd id="big-usual" class="small muted"></dd><dd id="big-why" class="small why"></dd></div>
+              <div><dt>A wicket</dt><dd id="fall"></dd><dd id="fall-usual" class="small muted"></dd><dd id="fall-why" class="small why"></dd></div>
+            </dl>
+          </div>
+          <p id="six-none" class="muted" hidden></p>
+        </div>
+        <div class="now-ball">
+          <h2 id="next-title">The next ball</h2>
+          <p class="wait small">Waiting for ESPN’s latest ball. This is from before it.</p>
+          <div id="next-body">
+            <table class="num">
+              <thead><tr><th scope="col">If it is</th><th scope="col" class="r">How likely</th><th scope="col" class="r" id="next-side">Win chance then</th></tr></thead>
+              <tbody id="next"></tbody>
+            </table>
+            <p id="next-why" class="small why"></p>
+          </div>
+          <p id="next-none" class="muted" hidden></p>
+        </div>
+        <div class="now-friend">
+          <h2>What I’m seeing</h2>
           <ol id="friend" class="friend" aria-live="polite" aria-relevant="additions"></ol>
-          <button type="button" class="btn btn-quiet" id="friend-more" hidden>Show all remarks</button>
+          <button type="button" class="btn btn-quiet" id="friend-more">All remarks</button>
         </div>
       </div>
     </section>
-    <section class="wrap live-graph" id="graph-part" hidden>
-      <h2>How the match has moved</h2>
-      <svg id="graph" class="chart" role="img" aria-label="Win chance after every ball. The slider below reads out each one."></svg>
-      <label for="scrub" class="small">Go to any ball. Red dots are wickets.</label>
-      <input id="scrub" type="range" min="0" max="1" value="0">
-      <p id="ball-text" class="num ball-text"></p>
+    <section class="wrap more" id="more-part" hidden>
+      <div class="tabs" role="tablist" aria-label="More on this match">
+        <button type="button" role="tab" id="tab-bowling" aria-controls="panel-bowling">Bowling</button>
+        <button type="button" role="tab" id="tab-batting" aria-controls="panel-batting">Batting</button>
+        <button type="button" role="tab" id="tab-story" aria-controls="panel-story">Match so far</button>
+        <button type="button" role="tab" id="tab-card" aria-controls="panel-card">Scorecard</button>
+      </div>
+      <div class="panel two-up" role="tabpanel" id="panel-bowling" aria-labelledby="tab-bowling">
+        <div>
+          <h2 id="room-title">Who suits the next over?</h2>
+          <div id="room-body">
+            <table>
+              <caption>“This over” is runs against an average bowler, with a wicket taking off 5.5, so lower is better. It does not count saving a man for later. The last column is how often captains would pick him.</caption>
+              <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">This over</th><th scope="col" class="r">Captains</th></tr></thead>
+              <tbody id="room"></tbody>
+            </table>
+            <p id="room-plan" class="small muted note"></p>
+          </div>
+          <p id="room-none" class="muted" hidden></p>
+        </div>
+        <div>
+          <h2>Which lengths suit these two against pace?</h2>
+          <div id="bowlto-body">
+            <div id="bowlto" class="lengths"></div>
+            <p id="bowlto-note" class="small muted note"></p>
+          </div>
+          <p id="bowlto-none" class="muted" hidden></p>
+        </div>
+      </div>
+      <div class="panel two-up" role="tabpanel" id="panel-batting" aria-labelledby="tab-batting" hidden>
+        <div>
+          <h2 id="bat-title">Who is next?</h2>
+          <div id="bat-body">
+            <table>
+              <caption>Chance: how often captains send a man like this. Suits now: runs over 10 balls in this phase against their usual choice, with a wicket costing 5.5</caption>
+              <thead><tr><th scope="col">Batter</th><th scope="col" class="r">Usually bats</th><th scope="col" class="r">Chance</th><th scope="col" class="r">Suits now</th></tr></thead>
+              <tbody id="bat"></tbody>
+            </table>
+            <p id="bat-note" class="small muted note"></p>
+          </div>
+          <p id="bat-none" class="muted" hidden></p>
+        </div>
+        <div>
+          <h2>Who could come on?</h2>
+          <div id="bench-body">
+            <p class="small muted">Who captains usually bring on, going by role, who bats first and the order on the team’s own list. In 2026 our first pick was right about half the time. It is not advice: we could not prove who they should pick.</p>
+            <div id="bench"></div>
+          </div>
+          <p id="bench-none" class="muted" hidden></p>
+        </div>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-story" aria-labelledby="tab-story" hidden>
+        <div id="graph-body">
+          <h2>How the match has moved</h2>
+          <svg id="graph" class="chart" role="img" aria-label="Win chance after every ball. The slider below reads out each one."></svg>
+          <label for="scrub" class="small">Go to any ball. Red dots are wickets.</label>
+          <input id="scrub" type="range" min="0" max="1" value="0">
+          <p id="ball-text" class="num ball-text"></p>
+        </div>
+        <div class="two-up">
+          <div>
+            <h2>The overs that turned it</h2>
+            <ul id="turns" class="turns"></ul>
+          </div>
+          <div>
+            <h2 id="past-title"></h2>
+            <div class="tally" id="tally" aria-hidden="true"></div>
+            <p class="small muted" id="past-note"></p>
+          </div>
+        </div>
+        <h2 class="all-head" id="all-remarks" tabindex="-1">Every remark, newest first</h2>
+        <ol id="friend-all" class="friend"></ol>
+      </div>
+      <div class="panel two-up" role="tabpanel" id="panel-card" aria-labelledby="tab-card" hidden>
+        <div>
+          <h2>In the middle</h2>
+          <table>
+            <thead><tr><th scope="col">Batter</th><th scope="col" class="r">Runs</th><th scope="col" class="r">Balls</th></tr></thead>
+            <tbody id="batters"></tbody>
+          </table>
+        </div>
+        <div>
+          <h2>Bowling figures</h2>
+          <table>
+            <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">Figures</th><th scope="col" class="r">Overs left</th></tr></thead>
+            <tbody id="bowlers"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
-    <div class="wrap live-grid">
-      <section id="next-part" hidden>
-        <h2 id="next-title">What the next ball does</h2>
-        <table>
-          <thead><tr><th scope="col">Next ball</th><th scope="col" class="r">Win chance</th><th scope="col" class="r">Points</th></tr></thead>
-          <tbody id="next"></tbody>
-        </table>
-      </section>
-      <section id="warn-part" hidden>
-        <h2 id="warn-title">Is a wicket coming?</h2>
-        <p id="warn-word"></p>
-        <p id="warn-note" class="small muted"></p>
-      </section>
-      <section id="bat-part" hidden>
-        <h2 id="bat-title">Who is next?</h2>
-        <table>
-          <caption>Chance: how often captains send a man like this. Suits now: runs over 10 balls in this phase against their usual choice, with a wicket costing 5.5</caption>
-          <thead><tr><th scope="col">Batter</th><th scope="col" class="r">Usually bats</th><th scope="col" class="r">Chance</th><th scope="col" class="r">Suits now</th></tr></thead>
-          <tbody id="bat"></tbody>
-        </table>
-        <p id="bat-note" class="small muted" style="margin-top:12px"></p>
-      </section>
-      <section id="room-part" hidden>
-        <h2 id="room-title">Who should bowl?</h2>
-        <table>
-          <caption>“This over” is runs against an average bowler, with a wicket taking off 5.5, so lower is better. It does not count saving a man for later. The last column is how often captains would pick him.</caption>
-          <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">This over</th><th scope="col" class="r">Captains</th></tr></thead>
-          <tbody id="room"></tbody>
-        </table>
-        <p id="room-plan" class="small muted" style="margin-top:12px"></p>
-      </section>
-      <section id="bowlto-part" hidden>
-        <h2>Which lengths suit these two against pace?</h2>
-        <div id="bowlto"></div>
-        <p id="bowlto-note" class="small muted" style="margin-top:12px"></p>
-      </section>
-      <section id="bench-part" hidden>
-        <h2>Who could come on?</h2>
-        <p class="small muted">Who captains usually bring on, going by role, who bats first and the order on the team’s own list. In 2026 our first pick was right about half the time. It is not advice: we could not prove who they should pick.</p>
-        <div id="bench"></div>
-      </section>
-      <section id="people-part" hidden>
-        <h2>In the middle</h2>
-        <table>
-          <thead><tr><th scope="col">Batter</th><th scope="col" class="r">Runs</th><th scope="col" class="r">Balls</th></tr></thead>
-          <tbody id="batters"></tbody>
-        </table>
-        <table style="margin-top:24px">
-          <thead><tr><th scope="col">Bowler</th><th scope="col" class="r">Figures</th><th scope="col" class="r">Overs left</th></tr></thead>
-          <tbody id="bowlers"></tbody>
-        </table>
-      </section>
-      <section id="past-part" hidden>
-        <h2 id="past-title"></h2>
-        <div class="tally" id="tally" aria-hidden="true"></div>
-        <p class="small muted" id="past-note"></p>
-      </section>
-      <section id="turns-part" hidden>
-        <h2>The overs that turned it</h2>
-        <ul id="turns" class="turns"></ul>
-      </section>
-    </div>
     <section class="live-trust">
-      <div class="wrap live-about stack">
+      <div class="wrap live-about">
         <h2>How far to trust this</h2>
-        <p>The win chance uses the score, wickets, balls left and how high teams have been scoring lately. It does not know who is batting, the pitch or the weather.</p>
-        <p>On 2,403 past matches it did about as well as our older model. It has not clearly beaten a simple required-rate rule yet, so we record its forecasts live to find out. Scores come from ESPN and can lag play.</p>
-        <p>The remarks are written by rules, not by an AI, and every number in them is counted. Mis-hits are read from ESPN’s ball descriptions, and that reading is right about nine times in ten. The bowling room weighs each bowler’s record, the two batters, left or right hand, spin or pace, and how he has bowled today. Its gaps between bowlers were close to right in 17 IPL seasons, including eight before the ones that set its weights. They are small: one over rarely moves a match by more than a few points. In overs 1 to 6 it speaks only for the IPL, because it did not pass there in the Big Bash. It knows about an Impact Player once ESPN’s notes say who came in and who went off. It does not plan the overs after that, because our plans did not pass their test. It does not know about injuries, tiredness or plans. The lengths for fast bowlers are read from ESPN’s ball descriptions, which name the right length only a little over half the time. On seasons they had not learned from they still held up for runs, compared with the batter’s own usual level. That does not make a slow length the cheapest ball to bowl. They say nothing about wickets, and the same idea for spin did not pass. The wicket warning compares the next over with the same over in other matches, using the score and the two batters. It works in first innings only, and a wicket still falls in just one over in three after it. The next-batter list shows who captains usually send. It also shows who suits this phase of the innings, which held up on seasons it had not learned from. It does not say who they should send, because our advice on that failed its test. Player records cover T20s since 2024, and head-to-heads go back further.</p>
+        <table class="trust">
+          <thead><tr><th scope="col">What it says</th><th scope="col">What it goes by</th><th scope="col">How it has done</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Next ball, next six balls</th><td>The score, who is in and for how long, who is bowling, and each man’s record. It thinks again after every ball.</td><td>Beat the score alone in both leagues from 2024 to 2026. The gain is small, because most of six balls is luck. In a single season it can be six points out.</td></tr>
+            <tr><th scope="row">The reasons</th><td>We start from an ordinary moment in a real past match, at the same ball. We change one thing at a time to what it is now, and see how far the answer moves.</td><td>They explain the forecast, in points. They do not prove a cause. Whatever they cannot place is shown as “other things”, so they add up.</td></tr>
+            <tr><th scope="row">Win chance</th><td>Score, wickets, balls left and how high teams have been scoring. Not the players, pitch or weather.</td><td>On 2,403 past matches, about as good as our older model. It has not clearly beaten a simple required-rate rule, so we record it live to find out.</td></tr>
+            <tr><th scope="row">Who suits the over</th><td>Each bowler’s record, the two batters, left or right hand, spin or pace, and today’s spell.</td><td>Its gaps were close to right in 17 IPL seasons, but they are small. For overs 1 to 6 it passed only in the IPL. It cannot plan the overs after, or see injuries.</td></tr>
+            <tr><th scope="row">Lengths</th><td>ESPN’s ball descriptions, which name the right length a little over half the time.</td><td>Held up for runs against pace on seasons it had not seen. It says nothing about wickets. The same idea failed for spin.</td></tr>
+            <tr><th scope="row">Who bats next</th><td>Who captains usually send, and who suits this phase.</td><td>Both held up. Advice on who they should send failed its test, so we give none.</td></tr>
+            <tr><th scope="row">Remarks</th><td>Written by rules, not by an AI. Every number is counted. Player records cover T20s since 2024, and head-to-heads go back further.</td><td>Mis-hits are read from ball descriptions, right about nine times in ten.</td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">Scores come from ESPN and can lag play.</p>
       </div>
     </section>
   </main>
@@ -156,8 +221,10 @@
   <script src="data/captain-data.js"></script>
   <script src="data/batting-data.js"></script>
   <script src="data/bench-data.js"></script>
-  <script src="data/warn-data.js"></script>
   <script src="data/bowlto-data.js"></script>
+  <script src="data/six-model.js"></script>
+  <script src="data/six-men.js"></script>
+  <script src="data/six-usual.js"></script>
   <script src="js/curve.js"></script>
   <script src="js/captain.js"></script>
   <script src="js/batting.js"></script>
@@ -165,6 +232,8 @@
   <script src="js/warn.js"></script>
   <script src="js/bowlto.js"></script>
   <script src="js/balls.js"></script>
+  <script src="js/six.js"></script>
+  <script src="js/next.js"></script>
   <script src="js/friend.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/live.js"></script>

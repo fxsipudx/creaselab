@@ -23,6 +23,11 @@ the folder: `python3.11 -m http.server --directory website 8000`.
   `node website/test/warn.js` checks it.
 - `node website/test/sense.js` checks things every cricket fan knows. Add a check
   there whenever the site says something silly.
+- `PYTHONPATH=.:judge python -m companion.six_model` refits the next-six-balls brain on
+  `leap-results/next6.pkl` (from `judge/six_table.py`), then `python -m companion.six` its
+  players and usual rates (`... companion.six usual` for the rates alone). `python judge/six_end.py board` made the
+  frozen scoreboard-only model the live count compares with; it is kept on one computer, not on GitHub. `node website/test/six.js` and `node website/test/next.js` check them.
+- `python -m companion.sixes` shows how the brain's saved forecasts are doing.
 - `python -m companion.record bbl MATCH_ID` logs one live match, with its wicket warnings
   (needs Node). `python -m companion.warned` shows how the warnings are doing.
 - `node website/test/parity.js` checks the browser engine against the Python.

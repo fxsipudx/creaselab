@@ -4,7 +4,7 @@
   var SERIES = { bbl: 8044, ipl: 8048 };
   var POLL = 15000;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { league: "bbl", id: null, events: [], balls: [], sheets: {}, swaps: {}, data: null, at: null, pinned: false, timer: 0, stamp: 0, turn: 0 };
+  var S = { league: "bbl", id: null, events: [], balls: [], sheets: {}, swaps: {}, order: {}, tab: "bowling", data: null, at: null, pinned: false, timer: 0, stamp: 0, turn: 0 };
 
   /* ---------- small helpers ---------- */
   function pct(p) {
@@ -29,6 +29,21 @@
   }
   function day(offset) {
     return new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10).replace(/-/g, "");
+  }
+
+  /* Every slot on the page keeps its place. With nothing to say it says why. */
+  function slot(name, on, why) {
+    $(name + "-body").hidden = !on;
+    $(name + "-none").hidden = on;
+    if (!on) $(name + "-none").textContent = why;
+    return on;
+  }
+  /* Rows keep the order they had when `key` last changed, so nobody loses his place in a table. */
+  function steady(name, key, ids) {
+    var o = S.order[name];
+    if (!o || o.key !== key) o = S.order[name] = { key: key, ids: ids.slice() };
+    ids.forEach(function (k) { if (o.ids.indexOf(k) < 0) o.ids.push(k); });
+    return o.ids.filter(function (k) { return ids.indexOf(k) >= 0; });
   }
 
   /* ---------- feed ---------- */
@@ -109,7 +124,7 @@
     return n;
   }
   function drawGraph(d) {
-    $("graph-part").hidden = !d.model;
+    $("graph-body").hidden = !d.model;
     if (!d.model) return;
     var svg = $("graph");
     svg.textContent = "";
@@ -155,32 +170,56 @@
     $("scrub").setAttribute("aria-valuetext", line);
   }
 
-  /* The friend's remarks, newest first. New ones are announced; old ones stay put. */
-  function drawFriend(d) {
-    var box = $("friend"), said = d.said || [], shown = S.all ? said : said.slice(-6);
-    $("friend-part").hidden = !said.length;
-    $("friend-more").hidden = said.length <= 6;
-    $("friend-more").textContent = S.all ? "Show the latest only" : "Show all " + said.length + " remarks";
-    var key = S.id + ":" + S.all + ":" + said.length;
-    if (S.talked === key) return;
-    S.talked = key;
+  /* This over, ball by ball, and what the last ball did to the win chance. */
+  function drawOver(d) {
+    var b = d.balls[d.balls.length - 1], mine = d.balls.filter(function (z) { return z.innings === b.innings && z.over === b.over; }), box = $("over-balls");
+    $("over-part").hidden = d.state !== "in";
+    $("over-title").textContent = "Over " + b.over;
     box.textContent = "";
-    shown.slice().reverse().forEach(function (x) {
-      var li = el("li"), btn = el("button"); btn.type = "button";
-      var b = d.balls[x.at];
-      btn.appendChild(el("span", over(b.n), "when num"));
-      btn.appendChild(el("span", x.text, x.rank >= 8 ? "big" : ""));
-      btn.setAttribute("aria-label", "Over " + over(b.n) + (b.innings ? " of the chase" : "") + ". " + x.text + " Show on the graph.");
-      btn.addEventListener("click", function () { if (!d.model) return; S.pinned = true; $("scrub").value = x.at; point(x.at); $("graph").scrollIntoView({ block: "center" }); });
-      li.appendChild(btn); box.appendChild(li);
+    mine.forEach(function (z) {
+      var wide = !z.legal, sign = z.out ? "W" : wide ? (/no.?ball/i.test(z.kind + " " + z.text) ? "nb" : "wd") : String(z.runs);
+      var li = el("li", sign, z.out ? "wkt" : z.runs >= 4 && !wide ? "hit" : "");
+      li.setAttribute("aria-label", z.text); box.appendChild(li);
     });
+    for (var left = 6 - mine.filter(function (z) { return z.legal; }).length; left > 0; left--) { var gap = el("li", "", "to-come"); gap.setAttribute("aria-hidden", "true"); box.appendChild(gap); }
+    var i = d.balls.length - 1, before = i && d.balls[i - 1].innings === b.innings ? d.balls[i - 1].p : null, move = d.model && before !== null ? b.p - before : 0, up = move > 0 ? d.first : d.second;
+    $("last-ball").textContent = "Last ball: " + b.text + "." + (Math.round(100 * Math.abs(move)) ? " " + short(up) + " up " + many(Math.round(100 * Math.abs(move)), "point") + "." : d.model ? " It barely moves the match." : "");
+  }
+
+  /* The remarks. The board keeps the latest four; all of them are under "Match so far". */
+  function drawFriend(d) {
+    var said = d.said || [], key = [S.id, said.length, window.innerWidth].join(":");
+    if (S.talked === key) return; /* a screen reader hears each remark once */
+    S.talked = key;
+    $("friend-more").textContent = said.length > 4 ? "All " + said.length + " remarks" : "All remarks";
+    $("friend-more").disabled = said.length <= 4;
+    [["friend", said.slice(-4)], ["friend-all", said]].forEach(function (a) {
+      var box = $(a[0]);
+      box.textContent = "";
+      if (!said.length) box.appendChild(el("li", "Nothing worth saying yet.", "muted"));
+      a[1].slice().reverse().forEach(function (x) {
+        var li = el("li"), btn = el("button"), b = d.balls[x.at]; btn.type = "button";
+        btn.appendChild(el("span", over(b.n), "when num"));
+        btn.appendChild(el("span", x.text, x.rank >= 8 ? "big" : ""));
+        btn.setAttribute("aria-label", "Over " + over(b.n) + (b.innings ? " of the chase" : "") + ". " + x.text + " Show on the graph.");
+        btn.addEventListener("click", function () { show(x.at); });
+        li.appendChild(btn); box.appendChild(li);
+      });
+    });
+    /* The box never grows: what does not fit whole waits under "Match so far". */
+    var now = $("friend");
+    while (now.children.length > 1 && now.scrollHeight > now.clientHeight) now.removeChild(now.lastChild);
+  }
+  function show(at) {
+    if (!S.data.model) return;
+    tab("story"); S.pinned = true; $("scrub").value = at; point(at);
+    $("graph").scrollIntoView({ block: "center" });
   }
 
   function drawTurns(d) {
     var list = $("turns");
     list.textContent = "";
-    $("turns-part").hidden = !d.model;
-    if (!d.model) return;
+    if (!d.model) return list.appendChild(el("li", d.why, "muted"));
     var overs = [], before = d.start, last = null;
     d.balls.forEach(function (b, i) {
       var key = b.innings * 100 + b.over;
@@ -209,40 +248,76 @@
         words.appendChild(el("b", short(up) + ", over " + b.over + (b.innings ? " of the chase" : "")));
         words.appendChild(el("span", (o.balls[0].bowler ? o.balls[0].bowler.name + ": " : "") + many(runs, "run") + (out ? " and " + many(out, "wicket") : "") + ", leaving " + b.score + "/" + b.lost, "small muted"));
         btn.appendChild(words);
-        btn.addEventListener("click", function () { S.pinned = true; $("scrub").value = o.end; point(o.end); $("graph").scrollIntoView({ block: "center" }); });
+        btn.addEventListener("click", function () { show(o.end); });
         li.appendChild(btn); list.appendChild(li);
       });
     if (!list.children.length) list.appendChild(el("li", "No over has moved the chance by five points yet.", "muted"));
   }
 
+  /* The scoreboard line of the side batting now. */
+  function line(d) {
+    var at = null;
+    d.event.competitions[0].competitors.forEach(function (c) { (c.linescores || []).forEach(function (l) { if (l.isBatting && l.period === d.now.innings + 1) at = l; }); });
+    return at;
+  }
+
+  /* The next six balls: five boxes of runs, then ten or more, then a wicket, each with its reason. */
+  function drawSix(d) {
+    var l = line(d), r = d.state === "in" ? Next.read(SIX, SIXMEN, SIXUSUAL, S.league, d) : null, bars = $("six-bars"), b = d.balls[d.balls.length - 1];
+    /* The scoreboard is ahead of the ball list: fade the old answer and say so, but move nothing. */
+    $("now-part").classList.toggle("stale", !!l && Warn.late(l, d.now));
+    d.next = r;
+    $("six-title").textContent = r && r.left < 6 ? (r.left === 1 ? "The last ball" : "The last " + r.left + " balls") : "The next six balls";
+    if (!slot("six", !!r, d.why ? "This only knows full 20-over games, so it has nothing to say here." : d.closed && !d.now.innings ? "It starts again with the chase." : "A ball is missing from ESPN’s list. It will not guess, so it waits until the list is whole.")) return;
+    bars.textContent = "";
+    ["0 to 3", "4 to 6", "7 to 9", "10 to 14", "15 or more"].forEach(function (name, i) {
+      var p = r.six[i] + r.six[i + 5], u = r.usual.six[i] + r.usual.six[i + 5], row = el("div"), track = el("span", null, "track"), fill = el("i"), mark = el("b");
+      fill.style.width = 100 * p + "%"; mark.style.left = 100 * u + "%";
+      track.setAttribute("aria-hidden", "true"); track.appendChild(fill); track.appendChild(mark);
+      row.appendChild(el("span", name)); row.appendChild(track); row.appendChild(el("span", pct(p), "r"));
+      bars.appendChild(row);
+    });
+    var bowler = r.bowler && b.bowler ? short(b.bowler.name) : "";
+    $("six-known").textContent = Next.known(r);
+    [["big", "big"], ["fall", "wicket"]].forEach(function (a) {
+      $(a[0]).textContent = pct(r[a[1]]);
+      $(a[0] + "-usual").textContent = "Usual here: " + pct(r.usual[a[1]]);
+      $(a[0] + "-why").textContent = Next.because(r, a[1], bowler);
+    });
+  }
+
+  /* How likely each kind of ball is, and what it would do to the win chance. */
   function drawNext(d) {
-    var b = d.now, on = d.model && d.state !== "post" && b.n < 120 && b.lost < 10 && !(b.innings && b.score >= b.target);
-    $("next-part").hidden = !on;
-    if (!on) return;
-    var body = $("next");
+    var b = d.now, on = d.model && d.state === "in" && b.n < 120 && b.lost < 10 && !(b.innings && b.score >= b.target) && !(d.closed && !b.innings), body = $("next"), r = d.next;
+    if (!slot("next", !!on, d.why || "Nothing left to bowl.")) return;
     body.textContent = "";
-    var chance = function (runs, out) {
-      var p = Curve.firstWin(d.model, { innings: b.innings, n: b.n + 1, score: b.score + runs, lost: b.lost + out, target: b.target });
+    var chance = function (n, runs, out) {
+      var p = Curve.firstWin(d.model, { innings: b.innings, n: b.n + n, score: b.score + runs, lost: b.lost + out, target: b.target });
       return b.innings ? 1 - p : p;
     };
-    var now = b.innings ? 1 - b.p : b.p;
-    $("next-title").textContent = "What the next ball does for " + short(b.team);
-    [["Dot ball", 0, 0], ["One run", 1, 0], ["Four", 4, 0], ["Six", 6, 0], ["Wicket", 0, 1]].forEach(function (a) {
-      var p = chance(a[1], a[2]), move = 100 * (p - now), tr = el("tr"), th = el("th", a[0]);
-      th.scope = "row";
-      tr.appendChild(th);
-      tr.appendChild(el("td", pct(p), "r"));
-      tr.appendChild(el("td", (move < 0 ? "−" : "+") + Math.abs(move).toFixed(1), "r"));
-      body.appendChild(tr);
+    var now = b.innings ? 1 - b.p : b.p, moves = {}, then = r && Next.after(SIX, r.kinds, chance);
+    $("next-side").textContent = short(b.team) + " win";
+    [["Dot ball", 1, 0, 0], ["One", 1, 1, 0], ["Two or three", 1, 2, 0], ["Four", 1, 4, 0], ["Six", 1, 6, 0], ["Wicket", 1, 0, 1], ["Wide or no-ball", 0, 1, 0]].forEach(function (a, i) {
+      var p = then ? then[i] : chance(a[1], a[2], a[3]), move = moves[a[0]] = 100 * (p - now), tr = el("tr", null, a[3] ? "wkt" : ""), th = el("th", a[0]), td = el("td", pct(p), "r");
+      th.scope = "row"; tr.appendChild(th);
+      tr.appendChild(el("td", r ? pct(r.ball[i]) : "", "r"));
+      td.appendChild(el("span", (Math.abs(move) < 0.05 ? "" : move < 0 ? "−" : "+") + Math.abs(move).toFixed(1), "muted small move"));
+      tr.appendChild(td); body.appendChild(tr);
     });
+    /* Why: read off the same table, so it cannot disagree with it. */
+    var say = [], keep = [["Dot ball", "Even a dot"], ["One", "A one"], ["Two or three", "A two"], ["Four", "A four"], ["Six", "A six"]].filter(function (a) { return moves[a[0]] > -0.05; })[0];
+    if (b.innings) say.push(short(b.team) + " need " + ((b.target - b.score) / (120 - b.n)).toFixed(1) + " a ball.");
+    if (keep) say.push(keep[1] + " is enough to hold " + (b.innings ? "their" : short(b.team) + "’s") + " chance.");
+    if (r) {
+      var odd = Next.NAMES.map(function (n, i) { return { n: n, p: r.ball[i], u: r.usual.ball[i] }; }).sort(function (x, y) { return Math.abs(y.p - y.u) - Math.abs(x.p - x.u); })[0];
+      say.push(Math.abs(odd.p - odd.u) >= 0.02 ? { "Dot ball": "A dot", One: "A one", "Two or three": "A two or three", Four: "A four", Six: "A six", Wicket: "A wicket", "Wide or no-ball": "An extra" }[odd.n] + " is " + (odd.p > odd.u ? "likelier" : "less likely") + " than usual here (" + pct(odd.u) + "), going by who is in, who is bowling and the score." : "The chances are close to usual for this point.");
+    }
+    $("next-why").textContent = say.join(" ");
   }
 
   function drawPeople(d) {
     var b = d.balls[d.balls.length - 1], bat = $("batters"), bowl = $("bowlers");
     bat.textContent = ""; bowl.textContent = "";
-    var live = d.state !== "post" && d.now === b;
-    $("people-part").hidden = !live;
-    if (!live) return;
     [b.striker, b.other].forEach(function (p, i) {
       if (!p) return;
       var tr = el("tr"), th = el("th", p.name + (b.out && !i ? " (out)" : "")); th.scope = "row";
@@ -278,11 +353,12 @@
     if (t && swap.on) t.gone[swap.off.id] = 1;
     var open = !swap.on && swap.options && squad && squad.length <= 11;
     var rows = t && t.done === n ? Captain.board(CAPTAIN, CAPTAIN[S.league], t, squad, form, now, open && ends ? Impact.fresh(b.innings, over) : 0) : null;
-    $("room-part").hidden = !rows;
-    if (!rows) return;
+    $("room-title").textContent = on ? "Who suits over " + over + "?" : "Who suits the next over?";
+    if (!slot("room", !!rows, d.state === "post" ? "The match is over." : d.why ? d.why : over < 7 && !CAPTAIN[S.league].early ? "This starts at over 7. In the Big Bash it did not pass its test for the first six overs." : "Nothing left to bowl, or a ball is missing from the list.")) return;
     body.textContent = "";
-    $("room-title").textContent = "Who suits over " + over + "?";
-    rows.forEach(function (e) {
+    var byId = {};
+    rows.forEach(function (e) { byId[e.id] = e; });
+    steady("room", S.id + b.innings + ":" + over, rows.map(function (e) { return e.id; })).map(function (k) { return byId[k]; }).forEach(function (e) {
       var other = e.id === "OTHER", tr = el("tr"), th = el("th", other ? "Anyone else" : names[e.id]), used = (t.spells[e.id] || []).length;
       th.scope = "row";
       var note = [other ? "" : used ? 4 - used + " left" : "not used yet", now === e.id || (other && now && !rows.some(function (r) { return r.id === now; })) ? "on now" : ""].filter(Boolean).join(", ");
@@ -304,7 +380,7 @@
     var bats = [b.striker, b.other].filter(function (p) { return p && !(b.out && b.gone && b.gone.id === p.id); });
     var swap = (S.swaps || {})[field], left = BowlTo.can(d.balls, b.innings, Impact.side((S.sheets || {})[field], swap), swap);
     var rows = live ? BowlTo.read(BOWLTO, bats, left) : [];
-    $("bowlto-part").hidden = !rows.some(function (r) { return r.slow.length || r.strong.length; });
+    if (!slot("bowlto", rows.some(function (r) { return r.slow.length || r.strong.length; }), live ? "Neither batter has a length that stands out, or there are too few balls on record." : "This speaks while two batters are in.")) return;
     box.textContent = "";
     rows.forEach(function (r) {
       var p = el("p"), say = [];
@@ -340,18 +416,7 @@
       /* When, not who: every IPL swap from 2023 to 2026. */
       if (!b.innings) box.appendChild(el("p", team === d.first ? "Sides batting first wait for the break or later 75% of the time." : "Sides bowling first keep it for their own innings 69% of the time.", "small muted"));
     });
-    $("bench-part").hidden = !box.children.length;
-  }
-
-  /* The next over against the same over in other matches. First innings only. */
-  function drawWarn(d) {
-    var line = null;
-    d.event.competitions[0].competitors.forEach(function (c) { (c.linescores || []).forEach(function (l) { if (l.isBatting && l.period === 1) line = l; }); });
-    var w = d.model && d.state === "in" && !d.now.innings && !d.closed && line && !Warn.late(line, d.now) ? Warn.read(WARN, BATTING, S.league, d, Impact.side((S.sheets || {})[d.first], (S.swaps || {})[d.first])) : null;
-    $("warn-part").hidden = !w;
-    if (!w) return;
-    var t = Warn.text(WARN, S.league, w);
-    $("warn-title").textContent = t.title; $("warn-word").textContent = t.word; $("warn-note").textContent = t.note;
+    slot("bench", !!box.children.length, S.league === "ipl" ? "Both sides have used their Impact Player, or the match is over." : "Only the IPL has an Impact Player.");
   }
 
   /* Who is still to come and who captains would send. And who suits this phase.
@@ -364,10 +429,9 @@
       sheet.forEach(function (p) { names[p.id] = p.name; if (!seen[p.id]) pool.push(p.id); });
     }
     var gone = b.out && b.gone ? b.gone.id : null, stay = on ? [b.other, b.striker].filter(function (p) { return p && p.id !== gone; })[0] : null;
-    $("bat-part").hidden = !stay || pool.length < 2;
-    if ($("bat-part").hidden) return;
+    if (!slot("bat", !!stay && pool.length >= 2, d.state === "post" ? "The match is over." : sheet ? "Not enough batters or balls left to choose from." : "Waiting for the team lists.")) return;
     var p = B.choice(BATTING, pool, { h: B.phase(b.n), lost: Math.max(1, b.lost + (gone ? 0 : 1)), mate: B.who(BATTING, stay.id).h });
-    var rows = pool.slice().sort(function (x, y) { return p[y] - p[x]; }).slice(0, 5), fit = B.suits(BATTING, p, B.phase(b.n)), body = $("bat"), worth = Captain.worth(Curve, d.model, b);
+    var rows = steady("bat", S.id + b.innings + ":" + b.lost + ":" + B.phase(b.n), pool.slice().sort(function (x, y) { return p[y] - p[x]; }).slice(0, 5)), fit = B.suits(BATTING, p, B.phase(b.n)), body = $("bat"), worth = Captain.worth(Curve, d.model, b);
     body.textContent = "";
     $("bat-title").textContent = gone ? "Who is likely to come in now?" : "If a wicket falls now, who is next?";
     rows.forEach(function (id) {
@@ -384,14 +448,14 @@
   function drawPast(d) {
     var ends = d.balls.filter(function (b) { return b.innings && b.n && b.n % 6 === 0 && b.n >= 36 && b.n < 120 && b.score < b.target && b.lost < 10; });
     var b = d.model && d.state !== "post" ? ends[ends.length - 1] : null;
-    $("past-part").hidden = !b;
-    if (!b) return;
+    $("tally").textContent = "";
+    $("past-title").textContent = "Chases like this one";
+    if (!b) return ($("past-note").textContent = d.state === "post" ? "This counts past chases while one is on." : "This counts past chases once six overs of a chase have gone.");
     var e = Engine.evidence(d.model.chases, { completed: b.n / 6, score: b.score, wickets: b.lost, target: b.target }), w = e.won;
     $("past-title").textContent = w.matches
       ? w.count + " of " + w.matches + " chases like this were won"
       : "No past chase stood quite here";
     var box = $("tally");
-    box.textContent = "";
     for (var i = 0; i < w.matches; i++) box.appendChild(el("i", null, i < w.count ? "won" : ""));
     $("past-note").textContent = "As it stood after " + b.n / 6 + " overs: within one wicket and one run an over, " +
       S.league.toUpperCase() + " since " + d.model.chases.since.slice(0, 4) + "." +
@@ -408,7 +472,7 @@
   }
 
   function hide() {
-    ["chance-box", "friend-part", "no-model", "graph-part", "turns-part", "next-part", "people-part", "past-part", "room-part", "bat-part", "warn-part", "bench-part", "bowlto-part"].forEach(function (k) { $(k).hidden = true; });
+    ["chance-box", "no-model", "over-part", "now-part", "more-part"].forEach(function (k) { $(k).hidden = true; });
   }
   function drawNone(league) {
     S.data = null; S.id = null;
@@ -419,12 +483,37 @@
     say("Nothing to follow");
   }
 
-  function draw() {
-    var d = S.data;
+  /* ---------- tabs ---------- */
+  var TABS = ["bowling", "batting", "story", "card"];
+  function tab(name) {
+    S.tab = name;
+    TABS.forEach(function (t) {
+      var on = t === name;
+      $("panel-" + t).hidden = !on;
+      $("tab-" + t).setAttribute("aria-selected", String(on)); $("tab-" + t).tabIndex = on ? 0 : -1;
+    });
+  }
+  TABS.forEach(function (t, i) {
+    $("tab-" + t).addEventListener("click", function () { S.chose = true; tab(t); });
+    $("tab-" + t).addEventListener("keydown", function (e) {
+      var to = { ArrowRight: i + 1, ArrowLeft: i + 3, Home: 0, End: 3 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); S.chose = true; tab(TABS[to % 4]); $("tab-" + TABS[to % 4]).focus();
+    });
+  });
+
+  /* Draw only when the match has moved, so nothing flickers between balls. */
+  function draw(always) {
+    var d = S.data, l = d.balls.length && line(d), b = d.balls[d.balls.length - 1];
+    var key = JSON.stringify([S.id, d.state, d.balls.length, b && [b.n, b.score, b.lost, b.text], l && [l.overs, l.runs, l.wickets], S.sheets, S.swaps, d.winner, d.event.competitions[0].status.summary]);
+    if (!always && key === S.drawn) return;
+    S.drawn = key;
     if (!d.balls.length) return drawPre(d.event);
     $("live-title").textContent = headline(d);
     $("live-sub").textContent = subline(d);
-    drawChance(d); drawFriend(d); drawGraph(d); drawTurns(d); drawNext(d); drawWarn(d); drawBatting(d); drawRoom(d); drawBowlTo(d); drawBench(d); drawPeople(d); drawPast(d);
+    $("now-part").hidden = d.state !== "in"; $("more-part").hidden = false;
+    if (!S.chose) tab(d.state === "in" ? "bowling" : "story");
+    drawChance(d); drawOver(d); drawSix(d); drawNext(d); drawFriend(d); drawGraph(d); drawTurns(d); drawBatting(d); drawRoom(d); drawBowlTo(d); drawBench(d); drawPeople(d); drawPast(d);
   }
 
   /* ---------- control ---------- */
@@ -488,14 +577,16 @@
     });
   }
   function choose(id) {
-    S.id = id; S.at = null; S.pinned = false; S.all = false;
+    S.id = id; S.at = null; S.pinned = false; S.chose = false; S.drawn = null; S.order = {};
+    /* The match before must not sit under the new one's name while it loads. */
+    S.data = null; hide(); $("live-title").textContent = "Loading the match"; $("live-sub").textContent = "";
     $("match").value = id;
     try { history.replaceState(null, "", "#" + S.league + "/" + id); } catch (e) { /* some previews block this */ }
     say("Loading the match");
     return load();
   }
   function open(league, wanted) {
-    S.league = league; S.turn++; clearTimeout(S.timer);
+    S.league = league; S.id = null; S.turn++; clearTimeout(S.timer);
     $("league").value = league;
     say("Looking for matches");
     findMatches(league).then(function (events) {
@@ -518,7 +609,7 @@
     });
   }
 
-  $("friend-more").addEventListener("click", function () { S.all = !S.all; drawFriend(S.data); });
+  $("friend-more").addEventListener("click", function () { S.chose = true; tab("story"); $("all-remarks").scrollIntoView({ block: "start" }); $("all-remarks").focus({ preventScroll: true }); });
   $("league").addEventListener("change", function () { open(this.value); });
   $("match").addEventListener("change", function () { choose(this.value); });
   $("scrub").addEventListener("input", function () { S.pinned = Number(this.value) < Number(this.max); point(Number(this.value)); });
@@ -531,11 +622,11 @@
   });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) clearTimeout(S.timer);
-    else if (S.data && S.data.state !== "post") load();
+    else if (S.id && !(S.data && S.data.state === "post")) load();
   });
   var wide = window.innerWidth < 640;
   window.addEventListener("resize", function () {
-    if (S.data && wide !== window.innerWidth < 640) { wide = !wide; draw(); }
+    if (S.data && wide !== window.innerWidth < 640) { wide = !wide; draw(true); }
   });
   setInterval(fresh, 5000);
   var hash = location.hash.slice(1).split("/");
