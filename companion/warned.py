@@ -148,11 +148,12 @@ def tally(rows, trial):
 
 def verdict(rows, trial, enough=ENOUGH):
     """The one judgement, on the matches up to the one that reached `enough`. None before then."""
-    n, gap, every = [], [], []
+    n, gap, every, cohort = [], [], [], []
     for r in rows:
         said = [o for o in r["overs"] if o["in_time"] and o["trial"] == trial and o["word"] == "higher"]
         if said and sum(n) < enough:
             n.append(len(said))
+            cohort.append(f"{r['league']}/{r['id']}")
             gap.append(sum(o["wicket"] - o["usual"] for o in said))
             every += [o["wicket"] - o["usual"] for o in r["overs"] if o["in_time"] and o["trial"] == trial]
     if sum(n) < enough:
@@ -161,10 +162,13 @@ def verdict(rows, trial, enough=ENOUGH):
     pick = np.random.default_rng(400).integers(0, len(n), (10000, len(n)))
     low, high = np.percentile(gap[pick].sum(1) / n[pick].sum(1), [2.5, 97.5])
     return dict(warnings=int(n.sum()), matches=len(n), gap=float(gap.sum() / n.sum()), low=float(low), high=float(high), passed=bool(low > 0),
-                gap_beyond_these_matches=float(gap.sum() / n.sum() - np.mean(every)))
+                gap_beyond_these_matches=float(gap.sum() / n.sum() - np.mean(every)), trial=trial, cohort=cohort)
 
 
 def main(root=ROOT / "ledger"):
+    final = root / "live" / f"warn-verdict-{mark(TRIAL)[:12]}.jsonl"
+    if final.exists():  # said once: a match marked later cannot change it
+        return print(json.loads(final.read_text()))
     waiting, dropped, week = 0, 0, datetime.now(timezone.utc) - timedelta(days=7)
     for folder in sorted({f.parent for f in (root / "live").glob("*/*/warn[0-9]*.jsonl")}):
         if not (folder / "warn-result.jsonl").exists():
@@ -177,6 +181,8 @@ def main(root=ROOT / "ledger"):
         print(f"{league} {word:7} {n:4} overs, a wicket in {y / n:.0%}, usual {usual / n:.0%}")
     print(f"{len(rows)} matches. {missed} overs missed, {other} from an older version, {waiting} matches not marked yet, {dropped} left out after a week.")
     v = None if waiting else verdict(rows, trial)  # an unmarked match could belong before the 400th
+    if v:
+        ledger.append(final, dict(v, decided=datetime.now(timezone.utc).isoformat(), left_out=dropped))
     print(v or f"The verdict waits for {ENOUGH} 'higher' warnings (docs/research/warnings.md): {sum(t[0] for (_, w), t in out.items() if w == 'higher')} so far.")
 
 

@@ -60,7 +60,7 @@ level are refreshed as usual. Shown beside the verdict: the same gap less
 the gap over every saved warning of these matches, so a season with more wickets does not pass for skill.
 
 Matches count in the order they were played. No verdict is given while a match of the last seven days is unmarked,
-since it could belong before the 400th warning. One still unmarked after that is left out and counted aloud: mostly
+since it could belong before the 400th warning. The verdict is then saved with its matches and never worked out again. One still unmarked after that is left out and counted aloud: mostly
 a first innings that rain cut short. An innings is marked only when all its balls are listed or ten wickets are down.
 
 It said 200 at first. An outside review pointed out that was too few, and it was changed on 23 December, before any

@@ -3,6 +3,23 @@
   "use strict";
   var NAMES = ["full toss", "yorker", "full", "good length", "short of a good length", "short"];
 
+  /* Who can bowl the next ball: in the side now, overs left, and not two overs in a row.
+     A man in his last over can finish it. Nobody, if a swap was made and we cannot tell who went off. */
+  function can(balls, innings, sheet, swap) {
+    var men = {}, over = {}, b = balls[balls.length - 1], off = swap && swap.on ? swap.off.id : null, done = b.legal && b.n % 6 === 0;
+    if (sheet && sheet.length > 11 && !off) return [];
+    (sheet || []).forEach(function (q) { men[q.id] = q; });
+    balls.forEach(function (z) {
+      if (z.innings !== innings || !z.bowler) return;
+      if (!sheet || !sheet.length || men[z.bowler.id]) men[z.bowler.id] = z.bowler;
+      (over[z.bowler.id] = over[z.bowler.id] || {})[z.over] = 1;
+    });
+    return Object.keys(men).filter(function (k) {
+      var now = b.innings === innings && b.bowler && b.bowler.id === k;
+      return k !== off && (now ? !done : Object.keys(over[k] || {}).length < 4);
+    }).map(function (k) { return men[k]; });
+  }
+
   /* One line a batter, and up to two bowlers who bowl the slowest length clearly more than usual.
      null record: not enough balls. `bowlers` are the ones who can still bowl. */
   function read(D, batters, bowlers) {
@@ -17,7 +34,7 @@
     });
   }
 
-  var api = { read: read, NAMES: NAMES };
+  var api = { can: can, read: read, NAMES: NAMES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BowlTo = api;
 })(this);

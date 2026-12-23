@@ -60,8 +60,10 @@ that batter. By the rules spin is not shown and not retried with another line.
 
 ## What the page says
 
-Pace only, for the two batters in: "slower than most from" and "quicker than most from", all named lengths. This is
-against other batters on the same length. It is not the cheapest ball to bowl: a short ball costs more than a good one
+Pace only, for the two batters in: "scores less freely than usual from" and "more freely than usual from", all named lengths. "Usual" is
+the batter's own level after allowing for the length, which is what the exam measured. The first version said "slower
+than most", which it did not measure: 70 of the 457 names point the other way against the average batter on that length
+(found by an outside review, checked here). It holds over many batters; for one batter it is a hint. It is not the cheapest ball to bowl: a short ball costs more than a good one
 even to many who are slow against it. Beside the slowest length, up to two bowlers with overs left who bowl it at least 1.15
 times as often as fast bowlers do. That line is a plain count of their past balls. Nobody has tested that
 bringing them on saves runs.

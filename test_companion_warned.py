@@ -152,7 +152,7 @@ class Warned(unittest.TestCase):
     def test_the_verdict_waits_and_then_stays(self):
         def match(k, wicket):
             over = lambda n, word, w: dict(over=n, word=word, wicket=w, usual=0.27, trial="t", in_time=True)
-            return dict(league="bbl", settled=f"{k:04}", overs=[over(2, "higher", wicket), over(3, "higher", wicket), over(4, "usual", False)])
+            return dict(league="bbl", id=str(k), settled=f"{k:04}", overs=[over(2, "higher", wicket), over(3, "higher", wicket), over(4, "usual", False)])
 
         rows = [match(k, k % 2 == 0) for k in range(200)]
         self.assertIsNone(warned.verdict(rows[:199], "t"))
@@ -163,6 +163,14 @@ class Warned(unittest.TestCase):
         self.assertAlmostEqual(v["gap_beyond_these_matches"], 0.23 - (1 / 3 - 0.27))
         self.assertEqual(warned.verdict(rows + [match(k, False) for k in range(200, 300)], "t"), v)
         self.assertFalse(warned.verdict([match(k, k % 4 == 0) for k in range(200)], "t")["passed"])
+
+    def test_a_verdict_once_given_is_kept(self):
+        with mock.patch.object(warned, "verdict", return_value=dict(passed=True)) as v, mock.patch("builtins.print") as out:
+            warned.main(self.root)
+            v.return_value = dict(passed=False)
+            warned.main(self.root)
+        self.assertEqual(v.call_count, 1)
+        self.assertTrue(out.call_args.args[0]["passed"])
 
     def test_a_missing_v1_model_does_not_stop_the_warnings(self):
         items = innings(36)

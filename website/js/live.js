@@ -299,25 +299,23 @@
 
   /* The lengths each batter in now scores slowly and quickly from, against pace. */
   function drawBowlTo(d) {
-    var b = d.balls[d.balls.length - 1], box = $("bowlto"), over = {}, men = {}, field = b.innings ? d.first : d.second;
+    var b = d.balls[d.balls.length - 1], box = $("bowlto"), field = b.innings ? d.first : d.second;
     var live = d.state === "in" && d.now === b && b.lost < 10 && b.n < (b.limit || 120) && !(b.innings && b.score >= b.target);
     var bats = [b.striker, b.other].filter(function (p) { return p && !(b.out && b.gone && b.gone.id === p.id); });
-    (Impact.side((S.sheets || {})[field], (S.swaps || {})[field]) || []).forEach(function (q) { men[q.id] = q; });
-    d.balls.forEach(function (z) { if (z.innings === b.innings && z.bowler) { men[z.bowler.id] = z.bowler; (over[z.bowler.id] = over[z.bowler.id] || {})[z.over] = 1; } });
-    var left = Object.keys(men).filter(function (k) { return Object.keys(over[k] || {}).length < 4; }).map(function (k) { return men[k]; });
+    var swap = (S.swaps || {})[field], left = BowlTo.can(d.balls, b.innings, Impact.side((S.sheets || {})[field], swap), swap);
     var rows = live ? BowlTo.read(BOWLTO, bats, left) : [];
     $("bowlto-part").hidden = !rows.some(function (r) { return r.slow.length || r.strong.length; });
     box.textContent = "";
     rows.forEach(function (r) {
       var p = el("p"), say = [];
       p.appendChild(el("strong", r.name + ". "));
-      if (r.slow.length) say.push("Slower than most from: " + r.slow.join(", then ") + ".");
-      if (r.strong.length) say.push("Quicker than most from: " + r.strong.join(", then ") + ".");
+      if (r.slow.length) say.push("Scores less freely than usual from: " + r.slow.join(", then ") + ".");
+      if (r.strong.length) say.push("More freely than usual from: " + r.strong.join(", then ") + ".");
       p.appendChild(document.createTextNode(say.join(" ") || (r.known ? "No length stands out." : "Too few balls on record.")));
       box.appendChild(p);
       if (r.who.length) box.appendChild(el("p", "Bowls " + r.slow[0] + " most: " + r.who.map(function (w) { return w.name + " (" + pct(w.share) + ")"; }).join(" and ") + ". Usual: " + pct(r.usual) + ".", "small muted"));
     });
-    $("bowlto-note").textContent = "Compared with other batters on the same length, and for runs only, not wickets. The gap is small: from 2024 to 2026 it was about half a run every six balls, either way.";
+    $("bowlto-note").textContent = "“Usual” is the batter’s own level, after allowing for how hard each length is to score from. It is for runs, not wickets. Over many batters the gap was about half a run every six balls from 2024 to 2026. For any one batter it is a hint, not a fact.";
   }
 
   /* Between the innings: nobody has faced a ball of the chase. */
