@@ -18,6 +18,7 @@ to `leap-results/fun/`, which is not in git.
 | 10, the Impact Player picker | `bat5a.py`, `opt1.py`, `swap1.py`, `swap2.py`; `impact1.py`, `impact3.js FOLDER`, `impact4.py`, `impact5.py`; real swaps `swap3.py` |
 | [How long does what we know stay useful?](../docs/research/horizon.md) | `futures.py build`, `horizon1.py` to `horizon4.py` |
 | [Wicket warning](../docs/research/warnings.md) | `warn1.py build` |
+| [The next six balls](../docs/research/next-six.md) | `six_table.py`, `next1.py`, `next2.py`, `six_exam.py check`; the exam is `six_exam.py OPEN`, once |
 | [How to bowl to this batter](../docs/research/how-to-bowl.md) | `bowlto1.py develop`, `bowlto1.py exam 0.03` |
 | [The batter's weak ball](../docs/research/weak-ball.md) | `weak1.py develop [corrected]`, `weak2.py [style]` |
 

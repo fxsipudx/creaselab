@@ -57,3 +57,36 @@ After an outside review of the plan and the half-built models. Each point was ch
 - **Before the exam** these are fixed and committed: both models, settings, average weight, steps kept, the scorer, and how
   many settings were tried. The development gain of the one picked is flattered by that search; the exam is not.
 - 2024-26 is a held-back set for this model only. Other studies have used those seasons.
+
+## Development, 2020-23: the average wins, with the crease and the players
+
+487 matches, 116,878 moments. Log loss over the ten boxes, scored by `judge/next2.py`, not by the makers of the models.
+
+| | Next six balls | Rest of this over |
+| --- | --- | --- |
+| Direct, A+B+C | 1.99842 | 1.50247 |
+| Chain, A+B+C | 1.99417 | 1.49624 |
+| **Plain average, A+B+C** | **1.99305** | 1.49633 |
+
+With every block in, the average beats Chain for six balls, -.0018 [-.0026, -.0009], and Direct, -.0053 [-.0060, -.0045]. For the rest
+of the over the average and Chain are level.
+
+| Step, in the average | Next six balls, 90% | Rest of this over, 90% | |
+| --- | --- | --- | --- |
+| B, crease | **-.0029 [-.0035, -.0022]** | **-.0025 [-.0030, -.0021]** | kept |
+| C, players | **-.0047 [-.0058, -.0036]** | **-.0057 [-.0067, -.0047]** | kept |
+| D1, what just happened | -.0003 [-.0006, +.0000] | -.0002 [-.0004, +.0000] | dropped, narrowly |
+| D2, this bowler's spell | +.0003 [+.0001, +.0004] | +.0002 [+.0000, +.0004] | dropped, worse |
+
+**What just happened.** In Direct, real recent balls beat borrowed ones by .0010 [.0007, .0014]. That is not a pass: adding the real ones did not
+improve the forecast, so the borrowed ones most likely just misled the model. The score, how settled the batters are and who they are carry most of it.
+
+**Updating.** For the rest of the over, the fresh forecast beats the one from before the over by .033 [.029, .036] in 240 matches drawn at
+random, and by .027 [.024, .030] once the old one is also told the score. It knows who is bowling and who is on strike.
+
+**Checks by the judge.** Score columns and outcomes of all 195,167 development rows recomputed with other code: no errors in the outcomes. Chain
+refitted gives its saved forecasts. It stops at the target, at ten wickets and at the last ball, and cuts wickets on a free hit from 5% to 0.7%.
+
+**Fixed for the exam:** `six_table.py`, `six_chain.py`, `six_direct.py`, the plain average, blocks A, B and C, in `six_exam.py`. The scoreboard it
+must beat is the same average with block A only. Settings tried: 14 for Direct with 6 mixing weights, 7 or so for Chain, on 2020-22 or before.
+One repair to Chain (a new bowler's spell) came after seeing 2020-23 scores; it touches only D2, which is dropped.
