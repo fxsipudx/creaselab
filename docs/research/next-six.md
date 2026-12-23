@@ -90,3 +90,22 @@ refitted gives its saved forecasts. It stops at the target, at ten wickets and a
 **Fixed for the exam:** `six_table.py`, `six_chain.py`, `six_direct.py`, the plain average, blocks A, B and C, in `six_exam.py`. The scoreboard it
 must beat is the same average with block A only. Settings tried: 14 for Direct with 6 mixing weights, 7 or so for Chain, on 2020-22 or before.
 One repair to Chain (a new bowler's spell) came after seeing 2020-23 scores; it touches only D2, which is dropped.
+
+## Exam, 2024-26: pass in both leagues
+
+Opened once on 23 December 2026, with the code of commit `a22e024`. Change in log loss against the same model with the scoreboard only, 95%.
+
+| | Change | Matches | Wicket, most worried tenth: said, happened | 10 or more, top tenth: said, happened | |
+| --- | --- | --- | --- | --- | --- |
+| Six balls, IPL | **-.0089 [-.0116, -.0063]** | 210 | 47.2%, 46.9% | 68.0%, 66.6% | **pass** |
+| Six balls, BBL | **-.0112 [-.0141, -.0083]** | 104 | 50.1%, 48.7% | 57.0%, 57.8% | **pass** |
+| Rest of over, IPL | **-.0099 [-.0122, -.0075]** | 210 | 38.5%, 39.2% | 54.5%, 55.4% | **pass** |
+| Rest of over, BBL | **-.0108 [-.0132, -.0084]** | 104 | 40.1%, 39.5% | 43.7%, 44.9% | **pass** |
+
+Every league and season beats the scoreboard alone, for both questions. Single seasons are less exact on risk than the pool: in six balls, 10 or
+more in IPL 2024 (said 63.6%, happened 69.2%) and 2026 (69.6%, 65.5%), a wicket in BBL 2026 (50.7%, 44.9%, 29 matches); for the rest of the
+over, 10 or more in IPL 2024 (49.7%, 55.8%). A fast change in scoring can put it a few points out.
+
+**What a pass means.** Knowing the crease and the players says more about the next few balls than the score does. The gain is small, since most of six
+balls is chance, and the top tenth owes much to the clock (late overs). It says nothing on who wins or what a captain should do. The live
+page must give the same numbers as this code before it shows any, and its forecasts are to be saved before the balls.
